@@ -56,23 +56,23 @@ export function partsSectionSVG(plan: FramePlan): string {
   });
 
   const stickLabel = 'stick';
+  const rebateLabel = field(plan, 'rebateD');
   const xd = slat ? Math.max(xr + 14, sx1 + 8 + textWidth(stickLabel, 't') + 14) : xr + 14;
-  const xLast = slat ? xd : xd + 14;
-  const rightLabels = slat ? [field(plan, 'stickT'), field(plan, 'woodT')] : [field(plan, 'rebateD'), field(plan, 'woodT')];
+  const xLast = slat ? xd : xd + 12 + textWidth(rebateLabel, 't') + 16;
+  const rightLabels = slat ? [field(plan, 'stickT'), field(plan, 'woodT')] : [field(plan, 'woodT')];
   const W = Math.ceil(xLast + 16 + Math.max(...rightLabels.map((label) => textWidth(label, 't'))));
-  let mids: number[];
   if (slat) {
     o.push(text('t', sx1 + 8, (yTop + yRest) / 2 + 5, stickLabel));
     o.push(path('dash', d`M${sx1} ${yTop} H${xd + 6} M${xr} ${yRest} H${xd + 6} M${xr} ${yF} H${xd + 6}`));
     o.push(vDim(xd, yTop, yRest), vDim(xd, yRest, yF));
-    mids = [(yTop + yRest) / 2, (yRest + yF) / 2];
+    const ys = spread([(yTop + yRest) / 2 + 5, (yRest + yF) / 2 + 5]);
+    rightLabels.forEach((label, k) => o.push(text('t', xLast + 12, ys[k], label, 'start', W)));
   } else {
     o.push(path('dash', d`M${xw} ${yRest} H${xd + 6} M${xr} ${yTop} H${xLast + 6} M${xr} ${yF} H${xLast + 6}`));
     o.push(vDim(xd, yTop, yRest), vDim(xLast, yTop, yF));
-    mids = [(yTop + yRest) / 2, (yTop + yF) / 2];
+    o.push(text('t', xd + 12, (yTop + yRest) / 2 + 5, rebateLabel, 'start', W));
+    o.push(text('t', xLast + 12, (yTop + yF) / 2 + 5, rightLabels[0], 'start', W));
   }
-  const ys = spread(mids.map((y) => y + 5));
-  rightLabels.forEach((label, k) => o.push(text('t', xLast + 12, ys[k], label, 'start', W)));
 
   o.push(text('t', g.px, g.by - 14, 'turn button', 'middle', W));
 
