@@ -1,7 +1,7 @@
 import type { FramePlan } from '../../../../utils/frame/plan';
 import type { Piece } from '../../../../utils/frame/geometry';
 import { formatLength } from '../../../../utils/frame/units';
-import { circle, d, faceDepth, line, path, poly, rect, svg, text } from './util';
+import { circle, d, faceDepth, line, path, poly, rect, svg, text, textWidth } from './util';
 
 export interface FrameGeom {
   sc: number;
@@ -56,17 +56,24 @@ export function frontSVG(plan: FramePlan): string {
   const ph = plan.closes.h * g.sc;
   o.push(rect('dash', cx - pw / 2, cy - ph / 2, pw, ph));
   o.push(path('dim', d`M${g.x0 + g.f} ${cy} H${g.x0 + g.ow - g.f}`));
-  o.push(text('t', cx, cy - 8, `${fl(plan.pieces.w.inner)} opening`, 'middle', vw));
+  const opening = `${fl(plan.pieces.w.inner)} opening`;
   const art = `${noun(plan)} ${fl(plan.closes.w)} × ${fl(plan.closes.h)} (dashed)`;
-  o.push(text('tm', cx, cy + 20, art, 'middle', vw));
+  const innerW = g.ow - 2 * g.f - 12;
+  const roomy = g.oh - 2 * g.f >= 64;
+  const below: Array<['t' | 'tm', string]> = [];
+  if (roomy && textWidth(opening, 't') <= innerW) o.push(text('t', cx, cy - 8, opening, 'middle', vw));
+  else below.push(['t', opening]);
+  if (roomy && textWidth(art, 'tm') <= innerW) o.push(text('tm', cx, cy + 20, art, 'middle', vw));
+  else below.push(['tm', art]);
   o.push(path('dim', d`M${g.x0} ${by + 10} V${by + 26} M${g.x0 + g.ow} ${by + 10} V${by + 26} M${g.x0} ${by + 20} H${g.x0 + g.ow}`));
   o.push(text('t', cx, by + 42, `${fl(plan.pieces.w.outer)} outside`, 'middle', vw));
+  below.forEach(([cls, label], k) => o.push(text(cls, cx, by + 64 + 20 * k, label, 'middle', vw)));
   if (!square) {
     const rx = g.x0 + g.ow;
     o.push(path('dim', d`M${rx + 8} ${g.y0} H${rx + 22} M${rx + 8} ${by} H${rx + 22} M${rx + 16} ${g.y0} V${by}`));
     o.push(text('t', rx + 26, cy + 5, fl(plan.pieces.h.outer), 'start', vw));
   }
-  return svg(vw, by + 60, `Front view of the frame with the ${noun(plan)} behind it`, o);
+  return svg(vw, by + 60 + 20 * below.length, `Front view of the frame with the ${noun(plan)} behind it`, o);
 }
 
 /** One frame piece with its inner and outer edge lengths. */

@@ -108,6 +108,15 @@ describe('frame drawings', () => {
     expect(svg).toContain('7.5 cm');
   });
 
+  it('moves the front view labels below a frame too narrow to hold them', () => {
+    const labelY = (svg: string, end: string) => Number(new RegExp(`y="([\\d.]+)"[^>]*>[^<]*${end}<`).exec(svg)![1]);
+    const wide = frontSVG(plan);
+    expect(labelY(wide, 'opening')).toBeLessThan(labelY(wide, 'outside'));
+    const narrow = frontSVG(planFor({ artW: 100, artH: 600 }));
+    expect(labelY(narrow, 'opening')).toBeGreaterThan(labelY(narrow, 'outside'));
+    expect(labelY(narrow, '\\(dashed\\)')).toBeGreaterThan(labelY(narrow, 'outside'));
+  });
+
   it('draws one turn button per count', () => {
     const svg = backViewSVG(plan);
     expect(svg.match(/class="btnl"/g)).toHaveLength(plan.buttons.total);
