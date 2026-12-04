@@ -34,6 +34,9 @@ const SECTIONS: ReadonlyArray<[string, (plan: FramePlan) => string]> = [
   ['leftovers', renderLeftovers],
 ];
 
+const BORDERS: readonly NumericKey[] = ['borderTop', 'borderSide', 'borderBottom'];
+const bordersOf = (i: FrameInputs) => BORDERS.map((key) => i[key]).join();
+
 /** Wait after the last change before writing the URL and storage. */
 const SAVE_DELAY = 300;
 
@@ -85,6 +88,7 @@ export function initFrameTool(root: HTMLElement): () => void {
   const unparsed = new Set<NumericKey>();
   const path = location.pathname;
   let pending = 0;
+  let seeded = bordersOf(DEFAULTS);
 
   const form = root.querySelector<HTMLFormElement>('form')!;
   const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('input[data-field]'));
@@ -225,6 +229,12 @@ export function initFrameTool(root: HTMLElement): () => void {
     pending = window.setTimeout(persist, SAVE_DELAY);
   }
 
+  /** Manual borders count as edited unless they still hold the defaults or the suggestion last copied into them. */
+  function bordersEdited() {
+    const now = bordersOf(state);
+    return BORDERS.some((key) => unparsed.has(key)) || (now !== bordersOf(DEFAULTS) && now !== seeded);
+  }
+
   function copySuggestedBorders() {
     const suggested = suggestBorders(
       matWindow({ w: state.artW, h: state.artH }, state.matOverlap),
@@ -233,12 +243,10 @@ export function initFrameTool(root: HTMLElement): () => void {
     state.borderTop = suggested.top;
     state.borderSide = suggested.side;
     state.borderBottom = suggested.bottom;
+    seeded = bordersOf(state);
     for (const input of inputs) {
       const key = keyOf(input);
-      if (key === 'borderTop' || key === 'borderSide' || key === 'borderBottom') {
-        input.value = formatInput(state[key], state.unit, FIELDS[key].kind);
-        unparsed.delete(key);
-      }
+      if (BORDERS.includes(key)) input.value = formatInput(state[key], state.unit, FIELDS[key].kind);
     }
   }
 
@@ -274,7 +282,7 @@ export function initFrameTool(root: HTMLElement): () => void {
         const name = input.name as Choice;
         (state as unknown as Record<Choice, string>)[name] = input.value;
         if (name === 'unit') writeInputs();
-        if (name === 'borderMode' && input.value === 'manual') copySuggestedBorders();
+        if (name === 'borderMode' && input.value === 'manual' && !bordersEdited()) copySuggestedBorders();
         writeLabels();
         writeVisibility();
         update();
