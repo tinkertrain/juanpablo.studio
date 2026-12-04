@@ -15,9 +15,15 @@ describe('frame inputs', () => {
 
   it('falls back per key on bad values', () => {
     expect(
-      fromQuery(new URLSearchParams('artW=abc&artH=-5&mode=boat&kerf=99')),
+      fromQuery(new URLSearchParams('artW=abc&artH=-5&mode=boat&kerf=&faceW=Infinity&woodT=NaN&lip=1e3')),
     ).toEqual(DEFAULTS);
+    expect(fromQuery(new URLSearchParams(`stockL=${'9'.repeat(400)}`)).stockL).toBe(DEFAULTS.stockL);
     expect(fromQuery(new URLSearchParams('artW=400&mode=boat')).artW).toBe(400);
+  });
+
+  it('keeps out-of-range numbers so the range error shows again', () => {
+    const i = fromQuery(new URLSearchParams('kerf=99&artW=10&stickW=0'));
+    expect(i).toMatchObject({ kerf: 99, artW: 10, stickW: 0 });
   });
 
   it('ignores unknown keys', () => {

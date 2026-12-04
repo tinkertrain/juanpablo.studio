@@ -192,11 +192,13 @@ function parseValue(key: keyof FrameInputs, raw: string): FrameInputs[keyof Fram
   if (key in ENUMS) return ENUMS[key].includes(raw) ? (raw as FrameInputs[typeof key]) : undefined;
   if (!/^\d+(\.\d+)?$/.test(raw)) return undefined;
   const n = round1(Number(raw));
-  const { min, max } = FIELDS[key as NumericKey];
-  return n >= min && n <= max ? n : undefined;
+  return Number.isFinite(n) ? n : undefined;
 }
 
-/** Inputs from a query, with unknown keys ignored and bad values defaulted per key. */
+/**
+ * Inputs from a query, with unknown keys ignored and unreadable values defaulted per key.
+ * Out-of-range numbers are kept, so validateInputs reports them again after a reload.
+ */
 export function fromQuery(q: URLSearchParams): FrameInputs {
   const result: Record<string, unknown> = { ...DEFAULTS };
   for (const key of KEYS) {
