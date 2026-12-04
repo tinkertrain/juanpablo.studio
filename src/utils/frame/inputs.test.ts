@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest';
+import { DEFAULTS, FIELDS, STORAGE_KEY, toQuery, fromQuery } from './inputs';
+
+describe('frame inputs', () => {
+  it('uses defaults for an empty query and omits defaults', () => {
+    expect(fromQuery(new URLSearchParams(''))).toEqual(DEFAULTS);
+    expect(toQuery(DEFAULTS)).toBe('');
+  });
+
+  it('round-trips non-default values', () => {
+    const i = { ...DEFAULTS, artW: 400, mode: 'mat' as const, unit: 'in' as const };
+    expect(fromQuery(new URLSearchParams(toQuery(i)))).toEqual(i);
+  });
+
+  it('falls back per key on bad values', () => {
+    expect(
+      fromQuery(new URLSearchParams('artW=abc&artH=-5&mode=boat&kerf=99')),
+    ).toEqual(DEFAULTS);
+    expect(fromQuery(new URLSearchParams('artW=400&mode=boat')).artW).toBe(400);
+  });
+
+  it('ignores unknown keys', () => {
+    expect(fromQuery(new URLSearchParams('artW=400&unknown=1')).artW).toBe(400);
+  });
+
+  it('parses booleans as 1 or 0 only', () => {
+    expect(fromQuery(new URLSearchParams('snap=1')).snap).toBe(true);
+    expect(fromQuery(new URLSearchParams('bottomWeight=0')).bottomWeight).toBe(false);
+    expect(fromQuery(new URLSearchParams('snap=true')).snap).toBe(false);
+  });
+
+  it('serializes in interface order with one decimal and no trailing .0', () => {
+    const i = { ...DEFAULTS, kerf: 2.25, artW: 400, mode: 'mat' as const, snap: true };
+    expect(toQuery(i)).toBe('mode=mat&snap=1&artW=400&kerf=2.3');
+  });
+
+  it('exposes the storage key and field metadata', () => {
+    expect(STORAGE_KEY).toBe('tools.frame.v1');
+    expect(FIELDS.artW).toMatchObject({ kind: 'length', min: 50, max: 3000 });
+    expect(FIELDS.kerf).toMatchObject({ kind: 'thin', min: 0, max: 20 });
+  });
+});
