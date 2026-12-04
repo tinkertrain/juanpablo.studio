@@ -28,10 +28,17 @@ CMS can display saved artwork.
 
 ## Styles
 
-Three global stylesheets, imported by `src/layouts/Layout.astro`:
-`vars.css` (tokens), `base.css` (reset plus the prose typography that markdown
-bodies need, since scoped styles do not reach `<Content />`), and `layout.css`
-(header, nav, footer). Everything else belongs in a component's own `<style>`.
+`src/layouts/Layout.astro` imports the site-wide stylesheets: `vars.css`
+(tokens), `base.css` (reset plus the prose typography that markdown bodies
+need, since scoped styles do not reach `<Content />`), and `layout.css`
+(header, nav, footer).
+
+Styles belong in a component's own `<style>` by default. If several pages need
+the same rules, use a shared stylesheet. If scoped styles cannot reach the
+markup, such as HTML that a script injects, also use one. The pages that need it
+import it, and its rules sit under one wrapper class so they cannot leak into
+other pages. `src/components/tools/drawing.css` (under `.tool-drawing`) is an
+example.
 
 There is no PostCSS config on purpose. Vite handles `@import`, and custom
 properties must stay live at runtime or `[data-theme='dark']` cannot override
