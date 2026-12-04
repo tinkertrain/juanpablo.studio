@@ -110,7 +110,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
 
   <p class="frame-print" data-print></p>
 
-  <div id="frame-messages" class="frame-messages"></div>
+  <div id="frame-messages" class="frame-messages" role="status"></div>
 
   <div class="frame-out" data-output>
     <section data-out="summary" aria-live="polite" set:html={html(renderSummary)} />
@@ -123,6 +123,14 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
   </div>
   <section class="frame-out" set:html={renderWhatIUse()} />
 </div>
+
+<noscript>
+  <style is:inline>
+    [data-frame-tool]:not([data-ready]) [data-output] {
+      display: block;
+    }
+  </style>
+</noscript>
 
 <script>
   import { initFrameTool } from './controller';
@@ -255,8 +263,12 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
       --error: #ef6a5e;
     }
     [data-theme='dark'] .frame-out a {
-      color: var(--color-border);
+      color: var(--yellow-deep);
     }
+  }
+
+  [data-frame-tool]:not([data-ready]) [data-output] {
+    display: none;
   }
 
   .frame-tool .msg-ok,
@@ -299,11 +311,11 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
     padding-bottom: 0.4rem;
     border-bottom: 1px solid var(--color-border);
   }
-  .frame-out p:not(.cap),
+  .frame-out :where(p:not(.cap)),
   .frame-out li {
     font-size: 1.7rem;
   }
-  .frame-out p:not(.cap) {
+  .frame-out :where(p:not(.cap)) {
     max-width: 68ch;
     margin: 0 0 1rem;
   }
@@ -312,6 +324,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
   }
   .frame-out a {
     color: var(--color-hover);
+    text-decoration: underline;
   }
 
   .frame-out .nums {

@@ -12,6 +12,14 @@
   --tape: color-mix(in srgb, var(--color-border) 75%, var(--color-bg));
 }
 
+@media print {
+  :root[data-theme='dark'] {
+    --color-base: var(--indigo);
+    --color-bg: var(--titanium-white);
+    --color-border: var(--yellow-deep);
+  }
+}
+
 @media screen {
   [data-theme='dark'] .tool-drawing {
     --wood: #8c6b3c;

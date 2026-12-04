@@ -33,6 +33,9 @@ const SECTIONS: ReadonlyArray<[string, (plan: FramePlan) => string]> = [
   ['leftovers', renderLeftovers],
 ];
 
+/** Wait after the last change before writing the URL and storage. */
+const SAVE_DELAY = 300;
+
 const NAMES: Record<string, string> = {
   panel: 'Panel',
   mat: 'Art on paper with passepartout',
@@ -67,17 +70,20 @@ function store(query: string) {
 }
 
 function loadState(): FrameInputs {
-  if (location.search.length > 1) return fromQuery(new URLSearchParams(location.search));
+  const params = new URLSearchParams(location.search);
+  if (Object.keys(DEFAULTS).some((key) => params.has(key))) return fromQuery(params);
   const saved = savedQuery();
   return saved === null ? { ...DEFAULTS } : fromQuery(new URLSearchParams(saved));
 }
 
-/** Wires the frame form to the guide and returns a cleanup that removes every listener. */
+/** Wires the frame form to the guide and returns a cleanup that saves any pending change and removes every listener. */
 export function initFrameTool(root: HTMLElement): () => void {
   const controller = new AbortController();
   const { signal } = controller;
   const state = loadState();
   const unparsed = new Set<NumericKey>();
+  const path = location.pathname;
+  let pending = 0;
 
   const form = root.querySelector<HTMLFormElement>('form')!;
   const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('input[data-field]'));
@@ -114,6 +120,7 @@ export function initFrameTool(root: HTMLElement): () => void {
     root.querySelectorAll<HTMLElement>('[data-unit]').forEach((el) => {
       el.textContent = unitText(el.dataset.unit as Kind, state.unit);
     });
+    for (const input of inputs) input.inputMode = state.unit === 'in' ? 'text' : 'decimal';
     root.querySelectorAll<HTMLElement>('[data-label]').forEach((el) => {
       el.textContent = labelFor(el.dataset.label as NumericKey, state.profile);
     });
@@ -145,10 +152,22 @@ export function initFrameTool(root: HTMLElement): () => void {
     );
     messages.innerHTML = renderMessages(all);
 
-    const invalid = new Set(all.filter((m) => m.level === 'error' && m.field).map((m) => m.field));
+    const describedBy = new Map<NumericKey, string[]>();
+    all.forEach((m, k) => {
+      if (m.level !== 'error' || !m.field) return;
+      const id = `frame-msg-${k}`;
+      messages.children[k].id = id;
+      describedBy.set(m.field, [...(describedBy.get(m.field) ?? []), id]);
+    });
     for (const input of inputs) {
-      if (invalid.has(keyOf(input))) input.setAttribute('aria-invalid', 'true');
-      else input.removeAttribute('aria-invalid');
+      const ids = describedBy.get(keyOf(input));
+      if (ids) {
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', ids.join(' '));
+      } else {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+      }
     }
   }
 
@@ -167,13 +186,26 @@ export function initFrameTool(root: HTMLElement): () => void {
 
   function syncUrl(): string {
     const query = toQuery(state);
-    history.replaceState(history.state, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
+    if (location.pathname === path) {
+      history.replaceState(history.state, '', `${path}${query ? `?${query}` : ''}${location.hash}`);
+    }
     return query;
+  }
+
+  function persist() {
+    clearTimeout(pending);
+    pending = 0;
+    store(syncUrl());
+  }
+
+  function flush() {
+    if (pending) persist();
   }
 
   function update() {
     render();
-    store(syncUrl());
+    clearTimeout(pending);
+    pending = window.setTimeout(persist, SAVE_DELAY);
   }
 
   function copySuggestedBorders() {
@@ -194,6 +226,7 @@ export function initFrameTool(root: HTMLElement): () => void {
   }
 
   form.addEventListener('submit', (e) => e.preventDefault(), { signal });
+  window.addEventListener('pagehide', flush, { signal });
 
   form.addEventListener(
     'input',
@@ -239,6 +272,10 @@ export function initFrameTool(root: HTMLElement): () => void {
   writeLabels();
   render();
   syncUrl();
+  root.dataset.ready = '';
 
-  return () => controller.abort();
+  return () => {
+    flush();
+    controller.abort();
+  };
 }

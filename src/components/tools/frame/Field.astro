@@ -17,7 +17,7 @@ const label = Astro.props.label ?? FIELDS[name].label;
   <span class="field-box">
     <input
       type="text"
-      inputmode="decimal"
+      inputmode={DEFAULTS.unit === 'in' ? 'text' : 'decimal'}
       autocomplete="off"
       spellcheck="false"
       data-field={name}

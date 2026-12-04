@@ -42,11 +42,6 @@ const tool = TOOLS.find((t) => t.slug === 'frame')!;
   }
 
   @media print {
-    :global(:root[data-theme='dark']) {
-      --color-base: var(--indigo);
-      --color-bg: var(--titanium-white);
-      --color-border: var(--yellow-deep);
-    }
     :global(.site-head),
     :global(.site-foot),
     .tool-back,
