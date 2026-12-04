@@ -17,6 +17,14 @@ describe('validateInputs', () => {
     expect(validateInputs({ ...DEFAULTS, rebateD: 20 })).toEqual([]);
   });
 
+  it('errors when the moulding rebate is no wider than the play', () => {
+    expect(validateInputs({ ...DEFAULTS, profile: 'moulding', lip: 6, play: 6 })).toContainEqual(
+      expect.objectContaining({ level: 'error', field: 'lip' }),
+    );
+    expect(validateInputs({ ...DEFAULTS, profile: 'moulding', lip: 6, play: 5 })).toEqual([]);
+    expect(validateInputs({ ...DEFAULTS, lip: 6, play: 8 })).toEqual([]);
+  });
+
   it('errors when the lip covers the face', () => {
     expect(validateInputs({ ...DEFAULTS, lip: 40 })).toContainEqual(
       expect.objectContaining({ level: 'error', field: 'lip' }),
