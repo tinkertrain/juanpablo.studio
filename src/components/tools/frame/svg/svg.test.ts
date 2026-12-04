@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { computePlan, type FramePlan } from '../../../../utils/frame/plan';
 import { DEFAULTS, type FrameInputs } from '../../../../utils/frame/inputs';
-import { stockLayoutSVG, trimSVG, cutSVG, sawSVG } from './cutting';
+import { stockLayoutSVG, trimSVG, cutSVG, sawSVG, mitreBoxSVG } from './cutting';
 import { frontSVG, pieceSVG, foldSVG, pinSVG } from './frame';
 import { crossSectionSVG, backViewSVG } from './rebate';
 import { matFrontSVG, matBackSVG } from './mat';
@@ -19,6 +19,8 @@ function allSVGs(plan: FramePlan): string[] {
   return [
     ...plan.stocks.map((s, i) => stockLayoutSVG(s, i, plan)),
     trimSVG(plan.inputs.profile),
+    trimSVG(plan.inputs.profile, true),
+    mitreBoxSVG(plan.inputs.profile),
     ...placed.map((p) => cutSVG(p, plan)),
     sawSVG(),
     frontSVG(plan),
@@ -50,6 +52,9 @@ describe('frame drawings', () => {
       stockLayoutSVG(plan.stocks[0], 0, plan),
       trimSVG('slat'),
       trimSVG('moulding'),
+      trimSVG('moulding', true),
+      mitreBoxSVG('slat'),
+      mitreBoxSVG('moulding'),
       cutSVG(piece, plan),
       sawSVG(),
       frontSVG(plan),
@@ -82,6 +87,15 @@ describe('frame drawings', () => {
     expect(svg.match(/class="waste"/g)?.length).toBeGreaterThanOrEqual(2);
     expect(svg).toContain('along the back edge');
     expect(svg).not.toContain('front edge');
+  });
+
+  it('draws a waste triangle two face widths wide after a mitred end', () => {
+    const square = /class="waste" points="([^"]+)"/.exec(trimSVG('moulding'))![1].split(' ');
+    const mitred = /class="waste" points="([^"]+)"/.exec(trimSVG('moulding', true))![1].split(' ');
+    const xs = (pts: string[]) => pts.map((p) => Number(p.split(',')[0]));
+    const span = (pts: string[]) => Math.max(...xs(pts)) - Math.min(...xs(pts));
+    expect(span(mitred)).toBe(2 * span(square));
+    expect(trimSVG('moulding', true)).not.toContain('front edge');
   });
 
   it('labels the stack in the cross-section', () => {

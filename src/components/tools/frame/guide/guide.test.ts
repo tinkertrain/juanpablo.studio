@@ -43,6 +43,29 @@ describe('frame guide', () => {
     expect(steps).toContain('/tools/mitre-sanding-jig');
   });
 
+  it('cuts flat slat pieces in alternating slots along the long edge', () => {
+    const steps = renderSteps(plan);
+    const cut = (letter: string) =>
+      new RegExp(`<strong>Piece ${letter}, in slot (\\d)\\.</strong>[^]*?along the (\\w+) edge and make a tick`).exec(steps);
+    expect(cut('A')?.slice(1)).toEqual(['2', 'front']);
+    expect(cut('B')?.slice(1)).toEqual(['1', 'back']);
+  });
+
+  it('starts every moulding piece in slot 2 and ends it in slot 1, along the back edge', () => {
+    const m = planFor({ profile: 'moulding' });
+    const steps = renderSteps(m);
+    const letters = m.stocks.flatMap((s) => s.pieces.map((p) => p.letter));
+    expect(letters).toHaveLength(4);
+    for (const letter of letters) {
+      const piece = new RegExp(
+        `<strong>Piece ${letter}[^<]*, start cut in slot (\\d)\\.</strong>[^]*?<strong>End cut in slot (\\d)\\.</strong>[^]*?along the (\\w+) edge and make a tick`,
+      ).exec(steps);
+      expect(piece?.slice(1)).toEqual(['2', '1', 'back']);
+    }
+    const afterMitre = steps.match(/after the mitred end of the last piece/g) ?? [];
+    expect(afterMitre).toHaveLength(letters.length - m.stocks.length);
+  });
+
   it('measures moulding along the back edge', () => {
     const steps = renderSteps(planFor({ profile: 'moulding' }));
     expect(steps).toContain('back edge');

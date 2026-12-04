@@ -96,7 +96,7 @@ export function matBackSVG(plan: FramePlan): string {
   o.push(text('tm', cx, (y0 + wy) / 2 + 4, 'top', 'middle'));
   o.push(text('tm', cx, (wb + by) / 2 + 4, 'bottom', 'middle'));
 
-  o.push(text('t', W / 2, by + 28, 'back of the board, cut in the direction of the arrows', 'middle', W));
+  o.push(text('t', W / 2, by + 28, 'back of the board: cut left, bottom, right, top', 'middle', W));
   o.push(text('tm', W / 2, by + 46, 'start and stop each cut at the dots', 'middle', W));
   return svg(W, by + 60, 'Back of the passepartout board with the four pencil lines, the corner marks and the cutting direction', o);
 }

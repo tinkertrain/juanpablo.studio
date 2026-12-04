@@ -74,8 +74,8 @@ export function stockLayoutSVG(stock: StockPlan, index: number, plan: FramePlan)
   return svg(W, B + 62, `Cutting layout for ${title.toLowerCase()}`, o);
 }
 
-/** The first trim cut that gives the stock a clean mitre. */
-export function trimSVG(profile: Profile): string {
+/** The trim cut that gives the stock a clean mitre. `mitred` (moulding only): the stock already ends in a slot 1 mitre. */
+export function trimSVG(profile: Profile, mitred = false): string {
   const W = 640;
   const x0 = 140;
   const T = 70;
@@ -97,10 +97,10 @@ export function trimSVG(profile: Profile): string {
     o.push(text('tc', X(F) + 8, T - 8, `slot ${slot}`));
   } else {
     o.push(poly('wood', [[X(0), T], [X(480), T], [X(480), B], [X(F), B]]));
-    o.push(poly('waste', [[X(0), T], [X(F), B], [X(0), B]]));
+    o.push(poly('waste', [[X(0), T], [X(F), B], [X(mitred ? -F : 0), B]]));
     o.push(line('cutl', X(0), T, X(F), B));
     o.push(circle('dot', X(0), T, 4));
-    o.push(text('tm', x0 - 8, B - 2, 'waste', 'end'));
+    o.push(mitred ? text('tm', X(0), B + 20, 'waste', 'middle') : text('tm', x0 - 8, B - 2, 'waste', 'end'));
     o.push(text('t', x0 - 8, T - 26, 'start exactly', 'end'), text('t', x0 - 8, T - 10, 'at this corner', 'end'));
     o.push(text('tc', X(F) + 8, B + 20, `slot ${slot}`));
   }
@@ -110,7 +110,37 @@ export function trimSVG(profile: Profile): string {
   o.push(text('tm', X(260), T - 8, back, 'middle'));
   o.push(text('tm', X(260), B + 20, front, 'middle'));
   o.push(text('tm', X(260), (T + B) / 2 + 5, `rest of the ${slat ? 'slat' : 'moulding'}, face up`, 'middle'));
-  return svg(W, 160, `Trim cut in slot ${slot} starting at the ${corner} corner`, o);
+  const after = !slat && mitred ? ', after the mitred end of the last piece' : '';
+  return svg(W, 160, `Trim cut in slot ${slot} starting at the ${corner} corner${after}`, o);
+}
+
+/** Top view of the mitre box with the stock lying against the back wall. */
+export function mitreBoxSVG(profile: Profile): string {
+  const slat = profile === 'slat';
+  const back = slat ? ['back edge', 'touches the', 'back wall'] : ['back (outer)', 'edge touches', 'the back wall'];
+  const o = [
+    rect('base', 150, 60, 340, 140),
+    rect('wood', 20, 82, 600, 40),
+    rect('wall', 150, 60, 340, 22),
+    rect('wall', 150, 178, 340, 22),
+    line('dash', 320, 56, 320, 204),
+    line('cutl', 250, 62, 380, 198, ' stroke-dasharray="7 5"'),
+    line('cutl', 390, 62, 260, 198, ' stroke-dasharray="7 5"'),
+    circle('steel', 210, 136, 9),
+    circle('steel', 440, 136, 9),
+    text('t', 320, 48, 'back wall', 'middle'),
+    text('t', 320, 222, 'front wall', 'middle'),
+    text('t', 20, 48, `${slat ? 'slat' : 'moulding'}, face up`),
+    text('tc', 500, 74, '45° slots'),
+    text('tc', 254, 214, 'slot 1', 'end'),
+    text('tc', 386, 214, 'slot 2'),
+    text('tm', 320, 240, 'dashed grey: 90° slot', 'middle'),
+    ...back.map((s, k) => text('tm', 24, 140 + k * 15, s)),
+    text('tm', 500, 140, 'pins or a clamp'),
+    text('tm', 500, 155, 'hold it in place'),
+  ];
+  if (!slat) o.push(...['inner edge,', 'rebate side,', 'faces you'].map((s, k) => text('tm', 24, 192 + k * 15, s)));
+  return svg(640, 250, `Top view of the mitre box with the ${slat ? 'slat' : 'moulding'} lying flat against the back wall`, o);
 }
 
 /** One piece in the mitre box, measured from its long point to the tick. */

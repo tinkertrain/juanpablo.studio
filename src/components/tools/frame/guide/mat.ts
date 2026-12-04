@@ -39,7 +39,7 @@ export function renderMatSection(plan: FramePlan): string {
       `<p>Lay the board face down. On the back, draw a line ${fl(borders.top)} from the top edge, ${fl(borders.bottom)} from the bottom edge and ${fl(borders.side)} from each side edge. Draw each line right across the board, so the lines cross at the four corners of the window. Pencil a large X in the window, because that part is waste.</p>` +
         fig(
           matBackSVG(plan),
-          'The back of the board. Cut along the red lines, from dot to dot, in the direction of the arrows.',
+          'The back of the board. Cut along the red lines from dot to dot, in the order left, bottom, right, top. The arrows show one possible direction. Follow the direction your cutter’s instructions give.',
         ),
     ),
     step(
@@ -52,8 +52,8 @@ export function renderMatSection(plan: FramePlan): string {
     ),
     step(
       'Cut the four sides',
-      '<p>Hold the cutter against the straightedge, with the bevel facing into the window, so the bevel shows on the front. Line up the start mark on the cutter with the first corner dot and push the blade in. Slide the cutter along the straightedge in one steady stroke. Stop when the mark reaches the next corner dot, then take the blade out.</p>' +
-        '<p>Cut down the left line first. Then cut along the bottom line, up the right line and along the top line, as the arrows show. Before the first cut, turn the board so the left line runs the way your cutter moves. After each cut, turn the board a quarter turn clockwise and move the straightedge to the outside of the next line. That line then lies where the last one did and runs the same way.</p>',
+      '<p>Keep the straightedge on the border side of every line, never on the window. Then the bevel faces into the window and shows on the front, and a slip runs into the waste. Hold the cutter against the straightedge as its instructions show. Line up the start mark on the cutter with the corner dot where the cut begins, and push the blade in. Slide the cutter along the straightedge in one steady stroke, in the direction your cutter’s instructions give. Stop when the mark reaches the other corner dot, then take the blade out.</p>' +
+        '<p>Cut the left line first, then the bottom line, the right line and the top line. After each cut, turn the board a quarter turn clockwise and move the straightedge to the border side of the next line. That line then lies where the last one did, so every cut is made the same way.</p>',
     ),
     step(
       'Check the corners',

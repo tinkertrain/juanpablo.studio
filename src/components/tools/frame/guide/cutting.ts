@@ -1,44 +1,13 @@
 import type { FramePlan } from '../../../../utils/frame/plan';
 import type { PlacedPiece, StockPlan } from '../../../../utils/frame/packing';
-import type { Profile } from '../../../../utils/frame/inputs';
 import { TOOLS_URL } from '../../../../config/tools';
-import { USEFUL_LEFTOVER, cutSVG, sawSVG, stockLayoutSVG, trimSVG } from '../svg/cutting';
+import { USEFUL_LEFTOVER, cutSVG, mitreBoxSVG, sawSVG, stockLayoutSVG, trimSVG } from '../svg/cutting';
 import { foldSVG, frontSVG, pieceSVG, pinSVG } from '../svg/frame';
-import { circle, line, rect, svg, text } from '../svg/util';
 import { fig, isSlat, isSquare, noun, plural, stockName, stockTitle, units } from './summary';
 
 const JIG_URL = `${TOOLS_URL}/mitre-sanding-jig`;
 
 const round5 = (mm: number) => Math.round(mm / 5) * 5;
-
-/** Top view of the mitre box with the stock against the back wall. */
-function mitreBoxSVG(profile: Profile): string {
-  const slat = profile === 'slat';
-  const back = slat ? ['back edge', 'touches the', 'back wall'] : ['back (outer)', 'edge touches', 'the back wall'];
-  const o = [
-    rect('base', 150, 60, 340, 140),
-    rect('wood', 20, 82, 600, 40),
-    rect('wall', 150, 60, 340, 22),
-    rect('wall', 150, 178, 340, 22),
-    line('dash', 320, 56, 320, 204),
-    line('cutl', 250, 62, 380, 198, ' stroke-dasharray="7 5"'),
-    line('cutl', 390, 62, 260, 198, ' stroke-dasharray="7 5"'),
-    circle('steel', 210, 136, 9),
-    circle('steel', 440, 136, 9),
-    text('t', 320, 48, 'back wall', 'middle'),
-    text('t', 320, 222, 'front wall', 'middle'),
-    text('tc', 500, 74, '45° slots'),
-    text('tc', 254, 214, 'slot 1', 'end'),
-    text('tc', 386, 214, 'slot 2'),
-    text('tm', 320, 240, 'dashed grey: 90° slot', 'middle'),
-    text('t', 24, 76, `${slat ? 'slat' : 'moulding'}, face up`),
-    ...back.map((s, k) => text('tm', 24, 140 + k * 15, s)),
-    text('tm', 456, 160, 'pins or a clamp'),
-    text('tm', 456, 175, 'hold it in place'),
-  ];
-  if (!slat) o.push(...['inner edge,', 'rebate side,', 'faces you'].map((s, k) => text('tm', 24, 192 + k * 15, s)));
-  return svg(640, 250, `Top view of the mitre box with the ${slat ? 'slat' : 'moulding'} lying flat against the back wall`, o);
-}
 
 /** Stock layouts to scale and where the piece lengths come from. */
 export function renderLayouts(plan: FramePlan): string {
@@ -187,7 +156,7 @@ function mouldingCuts(plan: FramePlan, s: StockPlan): string {
         ? `Line the saw up in slot ${p.startSlot} so the cut starts exactly at the back corner and comes out about ${F} along the inner edge. If the end is chipped, start ${ft(5)} in.`
         : `The last cut left the long point on the inner edge, which is the wrong way round for moulding. Line the saw up in slot ${p.startSlot} so the new cut starts exactly at the back corner. The small triangle between the two cuts is waste.`;
     o.push(
-      `<li><p><strong>Piece ${p.letter}${roleOf(plan, p)}, start cut in slot ${p.startSlot}.</strong> ${start}</p>${fig(trimSVG('moulding'))}` +
+      `<li><p><strong>Piece ${p.letter}${roleOf(plan, p)}, start cut in slot ${p.startSlot}.</strong> ${start}</p>${fig(trimSVG('moulding', j > 0))}` +
         `<p><strong>End cut in slot ${p.endSlot}.</strong> The long point (the sharp tip) is on the <strong>back edge</strong>. Put the end of your ruler exactly on that tip, measure <strong>${fl(p.outer)}</strong> along the back edge and make a tick. Move the moulding until the tick lines up with slot ${p.endSlot}, with the piece on the left. Lock it and saw with the teeth just right of the tick.</p>` +
         fig(cutSVG(p, plan)) +
         `<p class="check">Check: the back edge measures ${fl(p.outer)} and the inner edge ${fl(p.inner)}. Write “${p.letter}” on the back of the piece in pencil.</p></li>`,
