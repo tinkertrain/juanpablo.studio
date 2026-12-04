@@ -107,9 +107,8 @@ export function initFrameTool(root: HTMLElement): () => void {
   function writeInputs() {
     for (const input of inputs) {
       const key = keyOf(input);
-      input.value = formatInput(state[key], state.unit, FIELDS[key].kind);
+      if (!unparsed.has(key)) input.value = formatInput(state[key], state.unit, FIELDS[key].kind);
     }
-    unparsed.clear();
   }
 
   function writeChoices() {
