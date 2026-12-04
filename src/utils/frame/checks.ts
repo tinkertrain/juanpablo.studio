@@ -45,6 +45,13 @@ export function validateInputs(i: FrameInputs): Message[] {
       text: 'The overlap must be smaller than the face width.',
     });
   }
+  if (i.profile === 'slat' && i.lip <= 0) {
+    out.push({
+      level: 'error',
+      field: 'lip',
+      text: 'The overlap must be larger than 0, or the frame will not hold the work.',
+    });
+  }
   if (i.profile === 'moulding' && i.lip <= i.play) {
     out.push({
       level: 'error',

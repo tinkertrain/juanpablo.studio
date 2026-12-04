@@ -25,6 +25,15 @@ describe('validateInputs', () => {
     expect(validateInputs({ ...DEFAULTS, lip: 6, play: 8 })).toEqual([]);
   });
 
+  it('errors when a flat slat has no overlap', () => {
+    expect(validateInputs({ ...DEFAULTS, lip: 0 })).toContainEqual({
+      level: 'error',
+      field: 'lip',
+      text: 'The overlap must be larger than 0, or the frame will not hold the work.',
+    });
+    expect(validateInputs({ ...DEFAULTS, lip: 0.5 })).toEqual([]);
+  });
+
   it('errors when the lip covers the face', () => {
     expect(validateInputs({ ...DEFAULTS, lip: 40 })).toContainEqual(
       expect.objectContaining({ level: 'error', field: 'lip' }),
