@@ -83,6 +83,33 @@ export const FIELDS: Record<NumericKey, Field> = {
   screwL: thin('Screw length'),
 };
 
+const panel = (i: FrameInputs) => i.mode === 'panel';
+const mat = (i: FrameInputs) => i.mode === 'mat';
+const manual = (i: FrameInputs) => i.mode === 'mat' && i.borderMode === 'manual';
+const slat = (i: FrameInputs) => i.profile === 'slat';
+const moulding = (i: FrameInputs) => i.profile === 'moulding';
+
+const ONLY: Partial<Record<NumericKey, (i: FrameInputs) => boolean>> = {
+  panelT: panel,
+  fillerT: panel,
+  rebateD: moulding,
+  stickW: slat,
+  stickT: slat,
+  matOverlap: mat,
+  borderTop: manual,
+  borderSide: manual,
+  borderBottom: manual,
+  glassT: mat,
+  matT: mat,
+  mountT: mat,
+  backingT: mat,
+};
+
+/** The numeric fields the current mode, profile and border mode use, in FIELDS order. The form shows only these. */
+export function applicableFields(i: FrameInputs): NumericKey[] {
+  return (Object.keys(FIELDS) as NumericKey[]).filter((key) => ONLY[key]?.(i) ?? true);
+}
+
 export const DEFAULTS: FrameInputs = {
   unit: 'cm',
   mode: 'panel',

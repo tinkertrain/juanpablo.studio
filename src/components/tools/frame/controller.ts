@@ -2,6 +2,7 @@ import {
   DEFAULTS,
   FIELDS,
   STORAGE_KEY,
+  applicableFields,
   fromQuery,
   toQuery,
   type FrameInputs,
@@ -128,9 +129,17 @@ export function initFrameTool(root: HTMLElement): () => void {
     root.querySelectorAll<HTMLElement>('[data-label]').forEach((el) => {
       el.textContent = labelFor(el.dataset.label as NumericKey, state.profile);
     });
-    const active = new Set<string>([state.mode, state.profile, state.borderMode]);
+  }
+
+  function writeVisibility() {
+    const applies = new Set(applicableFields(state));
+    for (const input of inputs) input.closest<HTMLElement>('.field')!.hidden = !applies.has(keyOf(input));
+    root.querySelectorAll<HTMLElement>('[data-group]').forEach((el) => {
+      const fields = Array.from(el.querySelectorAll<HTMLInputElement>('input[data-field]'));
+      el.hidden = !fields.some((input) => applies.has(keyOf(input)));
+    });
     root.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => {
-      el.hidden = !active.has(el.dataset.only!);
+      el.hidden = el.dataset.only !== state.borderMode;
     });
   }
 
@@ -267,6 +276,7 @@ export function initFrameTool(root: HTMLElement): () => void {
         if (name === 'unit') writeInputs();
         if (name === 'borderMode' && input.value === 'manual') copySuggestedBorders();
         writeLabels();
+        writeVisibility();
         update();
       } else if (input.type === 'checkbox' && TOGGLES.includes(input.name as Toggle)) {
         state[input.name as Toggle] = input.checked;
@@ -279,6 +289,7 @@ export function initFrameTool(root: HTMLElement): () => void {
   writeInputs();
   writeChoices();
   writeLabels();
+  writeVisibility();
   render();
   syncUrl();
   root.dataset.ready = '';

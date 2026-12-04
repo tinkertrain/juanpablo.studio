@@ -1,5 +1,5 @@
 ---
-import { DEFAULTS, FIELDS, type NumericKey } from '../../../utils/frame/inputs';
+import { DEFAULTS, FIELDS, applicableFields, type NumericKey } from '../../../utils/frame/inputs';
 import { formatInput } from '../../../utils/frame/units';
 
 interface Props {
@@ -13,7 +13,7 @@ const label = Astro.props.label ?? FIELDS[name].label;
 const id = `frame-${name}`;
 ---
 
-<div class="field">
+<div class="field" hidden={!applicableFields(DEFAULTS).includes(name)}>
   <label class="field-label" for={id} data-label={name}>{label}</label>
   <span class="field-error" id={`${id}-error`} data-error={name} hidden></span>
   <span class="field-box">

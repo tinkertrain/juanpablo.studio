@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULTS, FIELDS, STORAGE_KEY, toQuery, fromQuery } from './inputs';
+import { DEFAULTS, FIELDS, STORAGE_KEY, applicableFields, toQuery, fromQuery } from './inputs';
 
 describe('frame inputs', () => {
   it('uses defaults for an empty query and omits defaults', () => {
@@ -38,5 +38,19 @@ describe('frame inputs', () => {
     expect(STORAGE_KEY).toBe('tools.frame.v1');
     expect(FIELDS.artW).toMatchObject({ kind: 'length', min: 50, max: 3000 });
     expect(FIELDS.kerf).toMatchObject({ kind: 'thin', min: 0, max: 20 });
+  });
+
+  it('lists the fields that apply to the current setup', () => {
+    const panel = applicableFields(DEFAULTS);
+    expect(panel).toEqual(expect.arrayContaining(['artW', 'panelT', 'fillerT', 'stickW', 'stickT', 'lip', 'kerf', 'screwL']));
+    for (const key of ['rebateD', 'matOverlap', 'glassT', 'borderTop'] as const) expect(panel).not.toContain(key);
+
+    const mat = applicableFields({ ...DEFAULTS, mode: 'mat', profile: 'moulding' });
+    expect(mat).toEqual(expect.arrayContaining(['matOverlap', 'glassT', 'matT', 'mountT', 'backingT', 'rebateD']));
+    for (const key of ['panelT', 'fillerT', 'stickW', 'stickT', 'borderTop'] as const) expect(mat).not.toContain(key);
+
+    const manual = applicableFields({ ...DEFAULTS, mode: 'mat', borderMode: 'manual' });
+    expect(manual).toEqual(expect.arrayContaining(['borderTop', 'borderSide', 'borderBottom']));
+    expect(applicableFields({ ...DEFAULTS, borderMode: 'manual' })).not.toContain('borderTop');
   });
 });

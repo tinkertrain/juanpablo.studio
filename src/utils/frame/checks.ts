@@ -1,5 +1,5 @@
 import { formatLength, formatThin, type Unit } from './units';
-import { FIELDS, type FrameInputs, type NumericKey } from './inputs';
+import { FIELDS, applicableFields, type FrameInputs, type NumericKey } from './inputs';
 import { stickInset, type Size } from './geometry';
 import type { Borders } from './mat';
 
@@ -13,10 +13,10 @@ export interface Message {
 const fmt = (kind: 'length' | 'thin') => (kind === 'length' ? formatLength : formatThin);
 const round05 = (n: number) => Math.round(n / 0.5) * 0.5;
 
-/** Errors only: out-of-range fields and geometry that cannot be built. */
+/** Errors only: out-of-range fields in use and geometry that cannot be built. */
 export function validateInputs(i: FrameInputs): Message[] {
   const out: Message[] = [];
-  for (const key of Object.keys(FIELDS) as NumericKey[]) {
+  for (const key of applicableFields(i)) {
     const { kind, min, max } = FIELDS[key];
     const v = i[key];
     if (v < min || v > max) {

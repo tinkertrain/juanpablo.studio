@@ -33,7 +33,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
           <Field name="artW" />
           <Field name="artH" />
         </div>
-        <div class="fields" data-only="panel">
+        <div class="fields" data-group>
           <Field name="panelT" />
           <Field name="fillerT" />
         </div>
@@ -52,10 +52,10 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
           <Field name="woodT" />
           <Field name="lip" label="Overlap on the art" />
         </div>
-        <div class="fields" data-only="moulding" hidden>
+        <div class="fields" data-group hidden>
           <Field name="rebateD" />
         </div>
-        <div class="fields" data-only="slat">
+        <div class="fields" data-group>
           <Field name="stickW" />
           <Field name="stickT" />
         </div>
@@ -69,7 +69,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
         </details>
       </fieldset>
 
-      <fieldset class="group" data-only="mat" hidden>
+      <fieldset class="group" data-group hidden>
         <legend>Passepartout</legend>
         <div class="fields">
           <Field name="matOverlap" />
@@ -83,7 +83,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
           <input type="checkbox" name="bottomWeight" checked /> Wider bottom border
         </label>
         <label class="toggle"><input type="checkbox" name="snap" /> Snap to a standard size</label>
-        <div class="fields" data-only="manual" hidden>
+        <div class="fields" data-group hidden>
           <Field name="borderTop" />
           <Field name="borderSide" />
           <Field name="borderBottom" />
@@ -150,7 +150,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
 </script>
 
 <style>
-  .frame-tool [hidden] {
+  .frame-tool :global([hidden]) {
     display: none !important;
   }
 

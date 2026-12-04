@@ -76,4 +76,24 @@ describe('computePlan', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors[0]).toMatchObject({ level: 'error', field: 'lip' });
   });
+
+  it('ignores out-of-range values in fields the current setup does not use', () => {
+    expect(computePlan({ ...DEFAULTS, profile: 'moulding', stickW: 150 }).ok).toBe(true);
+    expect(computePlan({ ...DEFAULTS, mode: 'panel', glassT: 200 }).ok).toBe(true);
+    expect(computePlan({ ...DEFAULTS, mode: 'mat', panelT: 200, fillerT: 200 }).ok).toBe(true);
+    expect(computePlan({ ...DEFAULTS, rebateD: 200 }).ok).toBe(true);
+    expect(computePlan({ ...DEFAULTS, mode: 'mat', borderTop: 9000 }).ok).toBe(true);
+  });
+
+  it('still rejects those values where they apply', () => {
+    const field = (over: Partial<typeof DEFAULTS>) => {
+      const r = computePlan({ ...DEFAULTS, ...over });
+      return r.ok ? null : r.errors[0].field;
+    };
+    expect(field({ stickW: 150 })).toBe('stickW');
+    expect(field({ mode: 'mat', glassT: 200 })).toBe('glassT');
+    expect(field({ panelT: 200 })).toBe('panelT');
+    expect(field({ profile: 'moulding', rebateD: 200 })).toBe('rebateD');
+    expect(field({ mode: 'mat', borderMode: 'manual', borderTop: 9000 })).toBe('borderTop');
+  });
 });
