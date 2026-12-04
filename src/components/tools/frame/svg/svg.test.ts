@@ -1,0 +1,143 @@
+import { describe, it, expect } from 'vitest';
+import { computePlan, type FramePlan } from '../../../../utils/frame/plan';
+import { DEFAULTS, type FrameInputs } from '../../../../utils/frame/inputs';
+import { stockLayoutSVG, trimSVG, cutSVG, sawSVG } from './cutting';
+import { frontSVG, pieceSVG, foldSVG, pinSVG } from './frame';
+import { crossSectionSVG, backViewSVG } from './rebate';
+import { matFrontSVG, matBackSVG } from './mat';
+
+const IN = 25.4;
+
+function planFor(over: Partial<FrameInputs> = {}): FramePlan {
+  const r = computePlan({ ...DEFAULTS, ...over });
+  if (!r.ok) throw new Error(r.errors.map((e) => e.text).join(' '));
+  return r.plan;
+}
+
+function allSVGs(plan: FramePlan): string[] {
+  const placed = plan.stocks.flatMap((s) => s.pieces);
+  return [
+    ...plan.stocks.map((s, i) => stockLayoutSVG(s, i, plan)),
+    trimSVG(plan.inputs.profile),
+    ...placed.map((p) => cutSVG(p, plan)),
+    sawSVG(),
+    frontSVG(plan),
+    pieceSVG(plan.pieces.w, plan, 'Top & bottom'),
+    pieceSVG(plan.pieces.h, plan, 'Sides'),
+    foldSVG(plan),
+    pinSVG(plan),
+    crossSectionSVG(plan),
+    backViewSVG(plan),
+    matFrontSVG(plan),
+    matBackSVG(plan),
+  ].filter(Boolean);
+}
+
+const isSVG = (s: string) => {
+  expect(s.startsWith('<svg')).toBe(true);
+  expect(s).toContain('role="img"');
+  expect(s).toMatch(/aria-label="[^"]+"/);
+  expect(s.endsWith('</svg>')).toBe(true);
+};
+
+describe('frame drawings', () => {
+  const plan = planFor();
+  const mat = planFor({ mode: 'mat', artW: 300, artH: 400 });
+
+  it('returns complete SVGs from every builder', () => {
+    const piece = plan.stocks[0].pieces[0];
+    [
+      stockLayoutSVG(plan.stocks[0], 0, plan),
+      trimSVG('slat'),
+      trimSVG('moulding'),
+      cutSVG(piece, plan),
+      sawSVG(),
+      frontSVG(plan),
+      pieceSVG(plan.pieces.w, plan, 'All 4'),
+      foldSVG(plan),
+      pinSVG(plan),
+      crossSectionSVG(plan),
+      backViewSVG(plan),
+      crossSectionSVG(mat),
+      backViewSVG(mat),
+      matFrontSVG(mat),
+      matBackSVG(mat),
+    ].forEach(isSVG);
+  });
+
+  it('skips the mat drawings without a mat', () => {
+    expect(matFrontSVG(plan)).toBe('');
+    expect(matBackSVG(plan)).toBe('');
+  });
+
+  it('labels the stock layout in the display unit', () => {
+    expect(stockLayoutSVG(plan.stocks[0], 0, plan)).toContain('36.8 cm');
+    const inch = planFor({ unit: 'in' });
+    expect(stockLayoutSVG(inch.stocks[0], 0, inch)).toContain('14 1/2"');
+  });
+
+  it('draws moulding pieces with waste between them', () => {
+    const m = planFor({ profile: 'moulding' });
+    const svg = stockLayoutSVG(m.stocks[0], 0, m);
+    expect(svg.match(/class="waste"/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(svg).toContain('along the back edge');
+    expect(svg).not.toContain('front edge');
+  });
+
+  it('labels the stack in the cross-section', () => {
+    expect(crossSectionSVG(mat)).toContain('glass, 2 mm');
+  });
+
+  it('marks the border distances on the back of the mat', () => {
+    const svg = matBackSVG(mat);
+    expect(svg).toContain('6.5 cm');
+    expect(svg).toContain('7.5 cm');
+  });
+
+  it('draws one turn button per count', () => {
+    const svg = backViewSVG(plan);
+    expect(svg.match(/class="btnl"/g)).toHaveLength(plan.buttons.total);
+  });
+});
+
+const CHAR: Record<string, number> = { t: 8.5, tc: 8.5, tm: 7.8, tb: 11.5 };
+const SIZE: Record<string, number> = { t: 14, tc: 14, tm: 13, tb: 18 };
+
+function textOutside(svg: string): string[] {
+  const [, , w, h] = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number);
+  const out: string[] = [];
+  for (const m of svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) {
+    const attr = (name: string) => new RegExp(`${name}="([^"]*)"`).exec(m[1])?.[1];
+    const x = Number(attr('x'));
+    const y = Number(attr('y'));
+    const cls = attr('class') ?? 't';
+    const anchor = attr('text-anchor') ?? 'start';
+    const width = m[2].replace(/&\w+;/g, '_').length * CHAR[cls];
+    const left = anchor === 'start' ? x : anchor === 'middle' ? x - width / 2 : x - width;
+    const fits =
+      x >= 0 && x <= w && left >= 0 && left + width <= w && y - 0.75 * SIZE[cls] >= 0 && y <= h;
+    if (!fits) out.push(`${m[2]} (x ${x}, y ${y}, in ${w} × ${h})`);
+  }
+  return out;
+}
+
+describe('frame drawing labels', () => {
+  const plans: Record<string, Partial<FrameInputs>> = {
+    default: {},
+    'inch 40 × 30': { unit: 'in', artW: 400, artH: 300 },
+    'inch 40" × 30" on 8 ft stock': { unit: 'in', artW: 40 * IN, artH: 30 * IN, stockL: 96 * IN },
+    'mat 30 × 40': { mode: 'mat', artW: 300, artH: 400 },
+    'mat inch moulding': { mode: 'mat', unit: 'in', profile: 'moulding', artW: 8 * IN, artH: 10 * IN },
+    'moulding wide face': { profile: 'moulding', faceW: 80, woodT: 35, rebateD: 15 },
+    'small panel': { artW: 60, artH: 90, panelT: 3, fillerT: 2 },
+  };
+
+  for (const [name, over] of Object.entries(plans)) {
+    it(`fit inside the viewBox: ${name}`, () => {
+      for (const svg of allSVGs(planFor(over))) {
+        expect(svg).not.toContain('NaN');
+        expect(textOutside(svg)).toEqual([]);
+      }
+    });
+  }
+});
