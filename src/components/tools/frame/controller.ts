@@ -205,7 +205,7 @@ export function initFrameTool(root: HTMLElement): () => void {
   function syncUrl(): string {
     const query = toQuery(state);
     if (location.pathname === path) {
-      history.replaceState(history.state, '', `${path}${query ? `?${query}` : ''}${location.hash}`);
+      history.replaceState(history.state, '', `${path}?${query}${location.hash}`);
     }
     return query;
   }

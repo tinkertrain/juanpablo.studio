@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULTS, FIELDS, STORAGE_KEY, applicableFields, toQuery, fromQuery } from './inputs';
 
 describe('frame inputs', () => {
-  it('uses defaults for an empty query and omits defaults', () => {
+  it('uses defaults for an empty query and omits defaults except the unit', () => {
     expect(fromQuery(new URLSearchParams(''))).toEqual(DEFAULTS);
-    expect(toQuery(DEFAULTS)).toBe('');
+    expect(toQuery(DEFAULTS)).toBe('unit=cm');
+    expect(fromQuery(new URLSearchParams(toQuery(DEFAULTS)))).toEqual(DEFAULTS);
   });
 
   it('round-trips non-default values', () => {
@@ -37,7 +38,7 @@ describe('frame inputs', () => {
 
   it('serializes in interface order with one decimal and no trailing .0', () => {
     const i = { ...DEFAULTS, kerf: 2.25, artW: 400, mode: 'mat' as const, snap: true };
-    expect(toQuery(i)).toBe('mode=mat&snap=1&artW=400&kerf=2.3');
+    expect(toQuery(i)).toBe('unit=cm&mode=mat&snap=1&artW=400&kerf=2.3');
   });
 
   it('exposes the storage key and field metadata', () => {

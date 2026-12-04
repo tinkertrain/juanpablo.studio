@@ -170,12 +170,15 @@ function serialize(value: FrameInputs[keyof FrameInputs]): string {
   return value;
 }
 
-/** Query string (no leading "?") holding only values that differ from DEFAULTS. */
+/**
+ * Query string (no leading "?") holding the unit and the values that differ from DEFAULTS.
+ * The unit is always written so that a link to a default frame still overrides the recipient's saved frame.
+ */
 export function toQuery(i: FrameInputs): string {
   const params = new URLSearchParams();
   for (const key of KEYS) {
     const value = key in FIELDS ? round1(i[key] as number) : i[key];
-    if (value !== DEFAULTS[key]) params.set(key, serialize(value));
+    if (key === 'unit' || value !== DEFAULTS[key]) params.set(key, serialize(value));
   }
   return params.toString();
 }
