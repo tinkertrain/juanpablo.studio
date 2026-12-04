@@ -129,6 +129,7 @@ describe('sectionFromPath', () => {
   it('matches nothing outside the sections', () => {
     expect(sectionFromPath('/')).toBeUndefined();
     expect(sectionFromPath('/about')).toBeUndefined();
+    expect(sectionFromPath('/tools')).toBeUndefined();
     expect(sectionFromPath('/oil/studio-paintings')).toBeUndefined();
   });
 });
