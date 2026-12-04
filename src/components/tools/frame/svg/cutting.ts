@@ -4,7 +4,8 @@ import type { Profile } from '../../../../utils/frame/inputs';
 import { formatLength } from '../../../../utils/frame/units';
 import { circle, d, faceDepth, line, path, poly, rect, svg, text, textWidth, type Point } from './util';
 
-const USEFUL_LEFTOVER = 120;
+/** Leftovers at least this long (mm) are worth keeping. */
+export const USEFUL_LEFTOVER = 120;
 
 /** One stock to scale, with every piece, its saw cuts, waste and the leftover. */
 export function stockLayoutSVG(stock: StockPlan, index: number, plan: FramePlan): string {
@@ -103,8 +104,11 @@ export function trimSVG(profile: Profile): string {
     o.push(text('t', x0 - 8, T - 26, 'start exactly', 'end'), text('t', x0 - 8, T - 10, 'at this corner', 'end'));
     o.push(text('tc', X(F) + 8, B + 20, `slot ${slot}`));
   }
-  o.push(text('tm', X(260), T - 8, 'back edge (against the back wall)', 'middle'));
-  o.push(text('tm', X(260), B + 20, 'front edge (facing you)', 'middle'));
+  const [back, front] = slat
+    ? ['back edge (against the back wall)', 'front edge (facing you)']
+    : ['back (outer) edge, against the back wall', 'inner edge, with the rebate, facing you'];
+  o.push(text('tm', X(260), T - 8, back, 'middle'));
+  o.push(text('tm', X(260), B + 20, front, 'middle'));
   o.push(text('tm', X(260), (T + B) / 2 + 5, `rest of the ${slat ? 'slat' : 'moulding'}, face up`, 'middle'));
   return svg(W, 160, `Trim cut in slot ${slot} starting at the ${corner} corner`, o);
 }
