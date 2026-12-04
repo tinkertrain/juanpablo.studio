@@ -1,11 +1,12 @@
 ---
 import Field from './Field.astro';
-import { DEFAULTS } from '../../../utils/frame/inputs';
+import { DEFAULTS, HINTS } from '../../../utils/frame/inputs';
 import { computePlan } from '../../../utils/frame/plan';
 import { renderSummary } from './guide/summary';
 import { renderMatSection } from './guide/mat';
 import { renderLayouts, renderSteps } from './guide/cutting';
 import { renderRebate } from './guide/rebate';
+import { renderParts } from './guide/parts';
 import { renderAssembly, renderLeftovers, renderWhatIUse } from './guide/finish';
 
 const result = computePlan(DEFAULTS);
@@ -50,7 +51,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
           <Field name="stockL" />
           <Field name="faceW" />
           <Field name="woodT" />
-          <Field name="lip" label="Overlap on the art" />
+          <Field name="lip" />
         </div>
         <div class="fields" data-group hidden>
           <Field name="rebateD" />
@@ -79,10 +80,17 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
           <label><input type="radio" name="borderMode" value="suggested" checked /> Suggested</label>
           <label><input type="radio" name="borderMode" value="manual" /> Manual</label>
         </fieldset>
-        <label class="toggle" data-only="suggested">
-          <input type="checkbox" name="bottomWeight" checked /> Wider bottom border
-        </label>
-        <label class="toggle"><input type="checkbox" name="snap" /> Snap to a standard size</label>
+        <div class="toggle" data-only="suggested">
+          <label>
+            <input type="checkbox" name="bottomWeight" checked aria-describedby="frame-bottomWeight-hint" /> Wider
+            bottom border
+          </label>
+          <span class="toggle-hint" id="frame-bottomWeight-hint">{HINTS.bottomWeight}</span>
+        </div>
+        <div class="toggle">
+          <label><input type="checkbox" name="snap" aria-describedby="frame-snap-hint" /> Snap to a standard size</label>
+          <span class="toggle-hint" id="frame-snap-hint">{HINTS.snap}</span>
+        </div>
         <fieldset class="choice sizes" data-only="snap" hidden>
           <legend>Standard sizes</legend>
           <label><input type="radio" name="standardSizes" value="metric" checked /> Metric sizes</label>
@@ -112,6 +120,11 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
       </fieldset>
     </div>
   </form>
+
+  <figure class="parts tool-drawing" data-parts hidden={!plan}>
+    <figcaption class="parts-title">Parts of the frame</figcaption>
+    <div class="parts-figs" data-parts-figs set:html={html(renderParts)} />
+  </figure>
 
   <p class="frame-print" data-print></p>
 
@@ -173,9 +186,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
   }
   .frame-groups {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
     gap: 1.6rem;
-    align-items: start;
   }
   .group {
     border: 1px solid var(--color-border);
@@ -202,15 +213,21 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
     margin-bottom: 0.4rem;
   }
   .choice label,
-  .toggle {
+  .toggle label {
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
     cursor: pointer;
   }
   .toggle {
-    display: flex;
-    margin: 0 0 0.8rem;
+    margin: 0 0 1.4rem;
+  }
+  .toggle-hint {
+    display: block;
+    margin: 0.3rem 0 0 2.2rem;
+    font-size: 1.25rem;
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--color-base) 62%, var(--color-bg));
   }
   .sizes {
     margin-left: 2.2rem;
@@ -226,12 +243,13 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
   }
   .fields {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: 1rem 1.2rem;
-    margin: 0 0 1.2rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(42rem, 100%), 1fr));
+    gap: 0 2.4rem;
+    margin: 0 0 0.2rem;
   }
+  /* Each field carries its own bottom margin, because a subgrid cannot take a row gap between fields only. */
   .fields:last-child {
-    margin-bottom: 0;
+    margin-bottom: -1.4rem;
   }
   .advanced {
     margin-top: 1.2rem;
@@ -242,12 +260,53 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
     margin-bottom: 1rem;
   }
 
+  .parts {
+    margin: 0 0 2rem;
+  }
+  .parts-title {
+    font-family: var(--font-serif);
+    font-size: 2.2rem;
+    font-weight: var(--font-bold);
+    margin: 0 0 0.4rem;
+  }
+  .parts-figs {
+    display: grid;
+    gap: 0 1.6rem;
+    align-items: start;
+    transition: opacity 0.2s;
+  }
+  .parts[data-stale] .parts-figs {
+    opacity: 0.4;
+  }
+  .parts-figs :global(.fig) {
+    margin: 1rem 0 0;
+  }
+  .parts .parts-figs :global(.fig svg) {
+    min-width: 0;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .parts .parts-figs :global(.fig.small svg) {
+    max-width: 380px;
+  }
+  @media (max-width: 640px) {
+    .parts .parts-figs :global(.fig) {
+      padding: 8px;
+    }
+  }
+  @media (min-width: 900px) {
+    .parts-figs {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+  }
+
   .frame-print {
     display: none;
   }
 
   @media print {
-    .frame-form {
+    .frame-form,
+    .parts {
       display: none;
     }
     .frame-print {

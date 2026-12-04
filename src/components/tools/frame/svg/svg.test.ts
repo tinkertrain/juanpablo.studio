@@ -5,6 +5,7 @@ import { stockLayoutSVG, trimSVG, cutSVG, sawSVG, mitreBoxSVG } from './cutting'
 import { frontSVG, pieceSVG, foldSVG, pinSVG } from './frame';
 import { crossSectionSVG, backViewSVG } from './rebate';
 import { matFrontSVG, matBackSVG } from './mat';
+import { partsSectionSVG, partsFrontSVG } from './parts';
 
 const IN = 25.4;
 
@@ -32,6 +33,8 @@ function allSVGs(plan: FramePlan): string[] {
     backViewSVG(plan),
     matFrontSVG(plan),
     matBackSVG(plan),
+    partsSectionSVG(plan),
+    partsFrontSVG(plan),
   ].filter(Boolean);
 }
 
@@ -67,6 +70,10 @@ describe('frame drawings', () => {
       backViewSVG(mat),
       matFrontSVG(mat),
       matBackSVG(mat),
+      partsSectionSVG(plan),
+      partsFrontSVG(plan),
+      partsSectionSVG(mat),
+      partsFrontSVG(mat),
     ].forEach(isSVG);
   });
 
@@ -142,6 +149,40 @@ describe('frame drawings', () => {
   });
 });
 
+describe('parts of the frame', () => {
+  const labels = (svg: string) => Array.from(svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g), (m) => m[1]);
+  const both = (over: Partial<FrameInputs>) => [...labels(partsSectionSVG(planFor(over))), ...labels(partsFrontSVG(planFor(over)))];
+
+  it('names the flat slat parts after their fields', () => {
+    expect(both({})).toEqual(
+      expect.arrayContaining(['face width', 'wood thickness', 'overlap on the art', 'stick', 'stick thickness', 'turn button']),
+    );
+    expect(both({})).not.toContain('rebate width');
+  });
+
+  it('names the moulding rebate instead of the stick', () => {
+    const all = both({ profile: 'moulding' });
+    expect(all).toEqual(expect.arrayContaining(['face width', 'wood thickness', 'rebate width', 'rebate depth']));
+    expect(all).not.toContain('stick');
+    expect(all).not.toContain('overlap on the art');
+  });
+
+  it('shows where the filler would go when there is none', () => {
+    expect(both({})).toEqual(expect.arrayContaining(['panel', 'filler (none)']));
+    const filled = both({ fillerT: 3 });
+    expect(filled).toContain('filler');
+    expect(filled).not.toContain('filler (none)');
+  });
+
+  it('names the passepartout stack', () => {
+    for (const profile of ['slat', 'moulding'] as const) {
+      const all = both({ mode: 'mat', profile, artW: 300, artH: 400 });
+      expect(all).toEqual(expect.arrayContaining(['glass', 'passepartout board', 'mounting board', 'backing', 'turn button']));
+      expect(all).not.toContain('panel');
+    }
+  });
+});
+
 const CHAR: Record<string, number> = { t: 8.5, tc: 8.5, tm: 7.8, tb: 11.5 };
 const SIZE: Record<string, number> = { t: 14, tc: 14, tm: 13, tb: 18 };
 
@@ -163,6 +204,32 @@ function textOutside(svg: string): string[] {
   return out;
 }
 
+type Box = { label: string; x0: number; x1: number; y0: number; y1: number };
+
+function textBoxes(svg: string): Box[] {
+  return Array.from(svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g), (m) => {
+    const attr = (name: string) => new RegExp(`${name}="([^"]*)"`).exec(m[1])?.[1];
+    const x = Number(attr('x'));
+    const y = Number(attr('y'));
+    const cls = attr('class') ?? 't';
+    const anchor = attr('text-anchor') ?? 'start';
+    const width = m[2].replace(/&\w+;/g, '_').length * CHAR[cls];
+    const x0 = anchor === 'start' ? x : anchor === 'middle' ? x - width / 2 : x - width;
+    return { label: m[2], x0, x1: x0 + width, y0: y - 0.75 * SIZE[cls], y1: y + 0.25 * SIZE[cls] };
+  });
+}
+
+function textOverlaps(svg: string): string[] {
+  const boxes = textBoxes(svg);
+  const out: string[] = [];
+  boxes.forEach((a, k) =>
+    boxes.slice(k + 1).forEach((b) => {
+      if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) out.push(`${a.label} / ${b.label}`);
+    }),
+  );
+  return out;
+}
+
 describe('frame drawing labels', () => {
   const plans: Record<string, Partial<FrameInputs>> = {
     default: {},
@@ -172,6 +239,9 @@ describe('frame drawing labels', () => {
     'mat inch moulding': { mode: 'mat', unit: 'in', profile: 'moulding', artW: 8 * IN, artH: 10 * IN },
     'moulding wide face': { profile: 'moulding', faceW: 80, woodT: 35, rebateD: 15 },
     'small panel': { artW: 60, artH: 90, panelT: 3, fillerT: 2 },
+    'narrow slat, wide stick': { faceW: 25, lip: 5, stickW: 18, stickT: 15 },
+    'wide slat, thin wood': { faceW: 200, woodT: 10, stickT: 5, fillerT: 4 },
+    'mat moulding wide face': { mode: 'mat', profile: 'moulding', faceW: 120, woodT: 40, rebateD: 25 },
   };
 
   for (const [name, over] of Object.entries(plans)) {
@@ -180,6 +250,8 @@ describe('frame drawing labels', () => {
         expect(svg).not.toContain('NaN');
         expect(textOutside(svg)).toEqual([]);
       }
+      const plan = planFor(over);
+      for (const svg of [partsSectionSVG(plan), partsFrontSVG(plan)]) expect(textOverlaps(svg)).toEqual([]);
     });
   }
 });

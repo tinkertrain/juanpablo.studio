@@ -4,9 +4,12 @@ import {
   STORAGE_KEY,
   applicableFields,
   fromQuery,
+  hintFor,
+  labelFor,
   toQuery,
   type FrameInputs,
   type NumericKey,
+  type Toggle,
 } from '../../../utils/frame/inputs';
 import { formatInput, formatLength, formatThin, parseInput, type Kind, type Unit } from '../../../utils/frame/units';
 import { computePlan, type FramePlan } from '../../../utils/frame/plan';
@@ -17,9 +20,9 @@ import { renderMatSection } from './guide/mat';
 import { renderLayouts, renderSteps } from './guide/cutting';
 import { renderRebate } from './guide/rebate';
 import { renderAssembly, renderLeftovers } from './guide/finish';
+import { renderParts } from './guide/parts';
 
 type Choice = 'unit' | 'mode' | 'profile' | 'borderMode' | 'standardSizes';
-type Toggle = 'bottomWeight' | 'snap';
 
 const CHOICES: readonly Choice[] = ['unit', 'mode', 'profile', 'borderMode', 'standardSizes'];
 const TOGGLES: readonly Toggle[] = ['bottomWeight', 'snap'];
@@ -46,11 +49,6 @@ const NAMES: Record<string, string> = {
   slat: 'flat slat',
   moulding: 'rebated moulding',
 };
-
-function labelFor(key: NumericKey, profile: FrameInputs['profile']): string {
-  if (key !== 'lip') return FIELDS[key].label;
-  return profile === 'slat' ? 'Overlap on the art' : 'Rebate width';
-}
 
 const unitText = (kind: Kind, unit: Unit) => (unit === 'in' ? 'in' : kind === 'length' ? 'cm' : 'mm');
 
@@ -99,6 +97,9 @@ export function initFrameTool(root: HTMLElement): () => void {
   const messages = root.querySelector<HTMLElement>('#frame-messages')!;
   const output = root.querySelector<HTMLElement>('[data-output]')!;
   const printLine = root.querySelector<HTMLElement>('[data-print]');
+  const parts = root.querySelector<HTMLElement>('[data-parts]')!;
+  const partsFigs = parts.querySelector<HTMLElement>('[data-parts-figs]')!;
+  let partsDrawn = false;
   const sections = SECTIONS.map(([name, render]) => ({
     el: root.querySelector<HTMLElement>(`[data-out="${name}"]`)!,
     render,
@@ -131,6 +132,9 @@ export function initFrameTool(root: HTMLElement): () => void {
     for (const input of inputs) input.inputMode = state.unit === 'in' ? 'text' : 'decimal';
     root.querySelectorAll<HTMLElement>('[data-label]').forEach((el) => {
       el.textContent = labelFor(el.dataset.label as NumericKey, state.profile);
+    });
+    root.querySelectorAll<HTMLElement>('[data-hint]').forEach((el) => {
+      el.textContent = hintFor(el.dataset.hint as NumericKey, state.profile);
     });
   }
 
@@ -178,22 +182,29 @@ export function initFrameTool(root: HTMLElement): () => void {
       const error = errorOf.get(input)!;
       error.textContent = texts ? texts.join(' ') : '';
       error.hidden = !texts;
+      const hint = `${input.id}-hint`;
       if (texts) {
         input.setAttribute('aria-invalid', 'true');
-        input.setAttribute('aria-describedby', error.id);
+        input.setAttribute('aria-describedby', `${error.id} ${hint}`);
       } else {
         input.removeAttribute('aria-invalid');
-        input.removeAttribute('aria-describedby');
+        input.setAttribute('aria-describedby', hint);
       }
     }
   }
 
   function showOutput() {
     output.hidden = !result.ok || unparsedShown().length > 0;
+    parts.hidden = output.hidden && !partsDrawn;
+    parts.toggleAttribute('data-stale', output.hidden && partsDrawn);
   }
 
   function render() {
     result = computePlan(state);
+    if (result.ok) {
+      partsFigs.innerHTML = renderParts(result.plan);
+      partsDrawn = true;
+    }
     showOutput();
     if (result.ok) {
       for (const { el, render: html } of sections) {

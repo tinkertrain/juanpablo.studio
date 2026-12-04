@@ -76,7 +76,7 @@ export const FIELDS: Record<NumericKey, Field> = {
   borderSide: length('Side border'),
   borderBottom: length('Bottom border'),
   glassT: thin('Glass'),
-  matT: thin('Mat board'),
+  matT: thin('Passepartout board'),
   mountT: thin('Mounting board'),
   backingT: thin('Backing'),
   buttonL: thin('Button length'),
@@ -84,6 +84,53 @@ export const FIELDS: Record<NumericKey, Field> = {
   screwD: thin('Screw diameter'),
   screwL: thin('Screw length'),
 };
+
+/** The form label, which for the lip depends on the profile. */
+export function labelFor(key: NumericKey, profile: Profile): string {
+  if (key !== 'lip') return FIELDS[key].label;
+  return profile === 'slat' ? 'Overlap on the art' : 'Rebate width';
+}
+
+export type Toggle = 'bottomWeight' | 'snap';
+
+/** The one-line explanation shown under each input. The lip has one per profile. */
+export const HINTS: Record<Exclude<NumericKey, 'lip'> | Toggle, string> & { lip: Record<Profile, string> } = {
+  artW: 'Measure the work itself, not the size it was sold as.',
+  artH: 'Measure the work itself, not the size it was sold as.',
+  panelT: 'How thick the painted panel is.',
+  fillerT: 'Foam board or card behind the panel, so the turn buttons press on it. 0 if you add none.',
+  stockL: 'The length of each slat or moulding you buy.',
+  faceW: 'How wide the wood looks from the front.',
+  woodT: 'How deep the wood is, from front to back.',
+  lip: {
+    slat: 'How far the frame covers the edge of the work on each side.',
+    moulding: 'The width of the step cut into the back of the moulding. The frame covers the work by this much, less the play.',
+  },
+  rebateD: 'The depth of that step. The work and its boards sit in it.',
+  stickW: 'Square sticks glued to the back make the pocket that holds the work.',
+  stickT: 'This sets how deep the pocket is.',
+  kerf: 'How much wood the saw blade removes in each cut.',
+  play: 'The gap around the work, so it drops in easily.',
+  safety: 'Wood kept spare on each stock, in case of a bad end or a slip.',
+  matOverlap: 'How far the passepartout window covers the art on each side.',
+  bottomWeight: 'Makes the bottom border a little wider, which looks balanced on the wall.',
+  snap: 'Grows the board to a size that ready-made glass and boards come in.',
+  borderTop: 'The width of this border of the passepartout.',
+  borderSide: 'The width of this border of the passepartout.',
+  borderBottom: 'The width of this border of the passepartout.',
+  glassT: 'The glass or acrylic sheet in front of the work.',
+  matT: 'The board with the window cut out of it.',
+  mountT: 'The board the artwork is taped to.',
+  backingT: 'Stiff foam board at the back that closes the frame.',
+  buttonL: 'Turn buttons are small metal tabs screwed to the back. They swivel over the backing or panel to hold it in.',
+  buttonHead: 'The width of the round end with the screw hole.',
+  screwD: 'The small screws that hold each turn button.',
+  screwL: 'The small screws that hold each turn button.',
+};
+
+export function hintFor(key: NumericKey | Toggle, profile: Profile): string {
+  return key === 'lip' ? HINTS.lip[profile] : HINTS[key];
+}
 
 const panel = (i: FrameInputs) => i.mode === 'panel';
 const mat = (i: FrameInputs) => i.mode === 'mat';

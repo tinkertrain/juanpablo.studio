@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULTS, FIELDS, STORAGE_KEY, applicableFields, toQuery, fromQuery } from './inputs';
+import { DEFAULTS, FIELDS, STORAGE_KEY, applicableFields, hintFor, labelFor, toQuery, fromQuery, type NumericKey } from './inputs';
 
 describe('frame inputs', () => {
   it('uses defaults for an empty query and omits defaults except the unit', () => {
@@ -65,5 +65,19 @@ describe('frame inputs', () => {
     const manual = applicableFields({ ...DEFAULTS, mode: 'mat', borderMode: 'manual' });
     expect(manual).toEqual(expect.arrayContaining(['borderTop', 'borderSide', 'borderBottom']));
     expect(applicableFields({ ...DEFAULTS, borderMode: 'manual' })).not.toContain('borderTop');
+  });
+
+  it('has a one-line hint for every field, and the lip label and hint follow the profile', () => {
+    for (const key of Object.keys(FIELDS) as NumericKey[]) {
+      for (const profile of ['slat', 'moulding'] as const) {
+        expect(hintFor(key, profile)).toMatch(/^[A-Z0-9].+\.$/);
+        expect(hintFor(key, profile)).not.toMatch(/[\u2013\u2014\n]/);
+      }
+    }
+    expect(hintFor('bottomWeight', 'slat')).toContain('bottom border');
+    expect(labelFor('lip', 'slat')).toBe('Overlap on the art');
+    expect(labelFor('lip', 'moulding')).toBe('Rebate width');
+    expect(hintFor('lip', 'slat')).not.toBe(hintFor('lip', 'moulding'));
+    expect(hintFor('faceW', 'slat')).toBe(hintFor('faceW', 'moulding'));
   });
 });
