@@ -11,7 +11,7 @@ export const TOOLS: Tool[] = [
     slug: 'frame',
     title: 'Frame calculator',
     summary:
-      'Work out the cut lengths, mat size and hardware for framing a painting.',
+      'Work out the cut lengths, mat size and hardware for framing a panel or art on paper.',
   },
   {
     slug: 'mitre-sanding-jig',

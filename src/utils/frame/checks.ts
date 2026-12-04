@@ -45,6 +45,13 @@ export function validateInputs(i: FrameInputs): Message[] {
       text: 'The overlap must be smaller than the face width.',
     });
   }
+  if (i.profile === 'moulding' && i.rebateD >= i.woodT) {
+    out.push({
+      level: 'error',
+      field: 'rebateD',
+      text: `The rebate must be shallower than the ${formatThin(i.woodT, i.unit)} wood thickness.`,
+    });
+  }
   return out;
 }
 
@@ -73,7 +80,11 @@ export function stackCheck(i: FrameInputs): {
         ? i.backingT > 3
           ? 'Switch to thinner foam board.'
           : 'Use thinner boards or glass.'
-        : 'Use a thinner filler or none.';
+        : i.fillerT > 0
+          ? 'Use a thinner filler or none.'
+          : slat
+            ? 'Use thicker sticks.'
+            : 'Use a moulding with a deeper rebate.';
     message = {
       level: 'warn',
       text: `The stack is ${formatThin(total, u)}, so it sticks out ${formatThin(diff, u)} past the ${part} and the frame will not hang flat against the wall. ${fix}`,

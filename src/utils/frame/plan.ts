@@ -1,6 +1,6 @@
-import { formatLength } from './units';
-import type { FrameInputs } from './inputs';
-import { framePieces, pocketSize, stickInset, stickLengths, type Piece, type Size } from './geometry';
+import { formatLength, formatThin } from './units';
+import type { FrameInputs, NumericKey } from './inputs';
+import { coverage, framePieces, pocketSize, stickInset, stickLengths, type Piece, type Size } from './geometry';
 import { fitsOnStock, packFrame, packSticks, type PackOptions, type StockPlan } from './packing';
 import {
   matOuter,
@@ -15,6 +15,8 @@ import { borderMessages, stackCheck, turnButtons, validateInputs, type Message }
 export interface FramePlan {
   inputs: FrameInputs;
   closes: Size;
+  /** How much of the art or mat edge the frame hides on each side. */
+  cover: number;
   pieces: { w: Piece; h: Piece };
   stocks: StockPlan[];
   pocket: Size;
@@ -32,9 +34,9 @@ export interface FramePlan {
   messages: Message[];
 }
 
-const error = (text: string): { ok: false; errors: Message[] } => ({
+const error = (text: string, field?: NumericKey): { ok: false; errors: Message[] } => ({
   ok: false,
-  errors: [{ level: 'error', text }],
+  errors: [{ level: 'error', text, ...(field && { field }) }],
 });
 
 /** Builds the full frame plan, or the errors that prevent one. */
@@ -43,12 +45,14 @@ export function computePlan(i: FrameInputs): { ok: true; plan: FramePlan } | { o
   if (errors.length) return { ok: false, errors };
 
   const art: Size = { w: i.artW, h: i.artH };
+  const cover = coverage(i.lip, i.play, i.profile);
+  const what = i.mode === 'mat' ? 'passepartout' : 'painting';
   let closes = art;
   let mat: FramePlan['mat'] = null;
 
   if (i.mode === 'mat') {
     const window = matWindow(art, i.matOverlap);
-    if (window.w <= 0 || window.h <= 0) return error('The mat overlap is larger than the art.');
+    if (window.w <= 0 || window.h <= 0) return error('The mat overlap is larger than the art.', 'matOverlap');
     const base: Borders =
       i.borderMode === 'suggested'
         ? suggestBorders(window, i.bottomWeight)
@@ -61,12 +65,18 @@ export function computePlan(i: FrameInputs): { ok: true; plan: FramePlan } | { o
       window,
       borders: snapped.borders,
       outer: snapped.outer,
-      visible: visibleBorders(snapped.borders, i.lip),
+      visible: visibleBorders(snapped.borders, cover),
       standard: snapped.standard,
     };
   }
 
-  const pieces = framePieces(closes, i.lip, i.faceW);
+  const pieces = framePieces(closes, i.lip, i.faceW, i.play, i.profile);
+  if (pieces.w.inner <= 0 || pieces.h.inner <= 0) {
+    return error(
+      `This leaves no opening, because the frame covers ${formatThin(cover, i.unit)} on each side of a ${formatLength(Math.min(closes.w, closes.h), i.unit)} ${what}. Use a smaller ${i.profile === 'slat' ? 'overlap' : 'rebate width'}.`,
+      'lip',
+    );
+  }
   const options: PackOptions = {
     profile: i.profile,
     stock: i.stockL,
@@ -78,8 +88,7 @@ export function computePlan(i: FrameInputs): { ok: true; plan: FramePlan } | { o
   const tooLong = [pieces.w, pieces.h].find((p) => !fitsOnStock(p, options));
   if (tooLong) {
     const longest = tooLong.role === 'w' ? closes.w : closes.h;
-    const largest = i.stockL - i.safety - 2 * i.faceW + 2 * i.lip;
-    const what = i.mode === 'mat' ? 'passepartout' : 'painting';
+    const largest = i.stockL - i.safety - 2 * i.faceW + 2 * cover;
     return error(
       `A ${formatLength(longest, i.unit)} side needs a piece ${formatLength(tooLong.outer, i.unit)} long, which will not fit on ${formatLength(i.stockL, i.unit)} stock. The largest ${what} side this stock can frame is about ${formatLength(largest, i.unit)}.`,
     );
@@ -101,7 +110,7 @@ export function computePlan(i: FrameInputs): { ok: true; plan: FramePlan } | { o
   const stack = stackCheck(i);
   const buttons = turnButtons(i, closes);
   const messages = [
-    ...(mat ? borderMessages(mat.borders, i.lip, i.unit) : []),
+    ...(mat ? borderMessages(mat.borders, cover, i.unit) : []),
     stack.message,
     ...buttons.messages,
   ];
@@ -111,6 +120,7 @@ export function computePlan(i: FrameInputs): { ok: true; plan: FramePlan } | { o
     plan: {
       inputs: i,
       closes,
+      cover,
       pieces,
       stocks,
       pocket: pocketSize(closes, i.play),

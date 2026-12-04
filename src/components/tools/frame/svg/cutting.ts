@@ -10,15 +10,17 @@ export const USEFUL_LEFTOVER = 120;
 /** One stock to scale, with every piece, its saw cuts, waste and the leftover. */
 export function stockLayoutSVG(stock: StockPlan, index: number, plan: FramePlan): string {
   const { stockL, faceW: F, profile, unit } = plan.inputs;
+  const slat = profile === 'slat';
+  const [backName, frontName] = slat ? ['back', 'front'] : ['back (outer)', 'inner'];
   const W = 1000;
-  const sc = 900 / stockL;
-  const X = (mm: number) => 70 + mm * sc;
+  const left = Math.max(70, 16 + textWidth(backName, 'tm'));
+  const sc = (W - 30 - left) / stockL;
+  const X = (mm: number) => left + mm * sc;
   const T = 80;
   const B = T + Math.min(60, Math.max(34, F * sc));
-  const slat = profile === 'slat';
   const title = `${slat ? 'Slat' : 'Moulding'} ${index + 1}`;
   const P = (list: Point[]) => list.map(([mm, y]): Point => [X(mm), y]);
-  const o: string[] = [text('tb', 70, 24, title)];
+  const o: string[] = [text('tb', left, 24, title)];
 
   const dimRow = (a: number, b: number, edge: 'front' | 'back', label: string) => {
     const [tickA, tickB, bar, ty] = edge === 'front' ? [B + 8, B + 24, B + 20, B + 40] : [T - 8, T - 24, T - 20, T - 30];
@@ -56,7 +58,7 @@ export function stockLayoutSVG(stock: StockPlan, index: number, plan: FramePlan)
 
   const ls = stock.leftoverStart;
   if (stock.leftover > F + 5) {
-    const edge = slat && stock.pieces.length % 2 === 1 ? 'back' : 'front';
+    const edge = !slat || stock.pieces.length % 2 === 1 ? 'back' : 'front';
     const shape: Point[] = !slat
       ? [[ls, T], [stockL, T], [stockL, B], [ls - F, B]]
       : edge === 'front'
@@ -69,7 +71,7 @@ export function stockLayoutSVG(stock: StockPlan, index: number, plan: FramePlan)
     o.push(text('tm', X(ls + stock.leftover / 2), edge === 'front' ? B + 40 : T - 30, label, 'middle', W));
   }
 
-  o.push(text('tm', 64, T + 13, 'back', 'end'), text('tm', 64, B - 3, 'front', 'end'));
+  o.push(text('tm', left - 6, T + 13, backName, 'end'), text('tm', left - 6, B - 3, frontName, 'end'));
   o.push(path('dim', d`M${X(0)} ${B + 54} H${X(stockL)} M${X(0)} ${B + 49} V${B + 59} M${X(stockL)} ${B + 49} V${B + 59}`));
   return svg(W, B + 62, `Cutting layout for ${title.toLowerCase()}`, o);
 }

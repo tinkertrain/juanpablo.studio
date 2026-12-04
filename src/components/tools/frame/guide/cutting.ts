@@ -24,7 +24,7 @@ export function renderLayouts(plan: FramePlan): string {
     `<p class="cap">Drawn to scale on ${fl(i.stockL)} ${stockName(plan, 2)}. Letters show the cutting order. Red lines are saw cuts.${waste}</p>`,
   );
 
-  const lips = fl(2 * i.lip);
+  const lips = fl(2 * plan.cover);
   const opening = square
     ? `${fl(plan.closes.w)} − ${lips} = <strong>${fl(w.inner)}</strong>`
     : `${fl(plan.closes.w)} − ${lips} = <strong>${fl(w.inner)}</strong> wide and ${fl(plan.closes.h)} − ${lips} = <strong>${fl(h.inner)}</strong> tall`;
@@ -33,14 +33,14 @@ export function renderLayouts(plan: FramePlan): string {
     : `<strong>${fl(w.outer)}</strong> for the top and bottom and <strong>${fl(h.outer)}</strong> for the sides`;
   o.push(
     '<h3>Where these numbers come from</h3>',
-    `<p>The ${n} sits behind the frame, so the opening is a little smaller than the ${n}. With ${ft(i.lip)} of frame overlapping each edge, the opening is ${opening}. That is the inner edge of each piece. Each mitre adds the ${fl(i.faceW)} face width at both ends, so the outer edge is ${fl(2 * i.faceW)} longer: ${outer}.</p>`,
+    `<p>The ${n} sits behind the frame, so the opening is a little smaller than the ${n}. With ${ft(plan.cover)} of frame overlapping each edge${isSlat(plan) ? '' : ` (the ${ft(i.lip)} rebate less ${ft(i.play)} of play)`}, the opening is ${opening}. That is the inner edge of each piece. Each mitre adds the ${fl(i.faceW)} face width at both ends, so the outer edge is ${fl(2 * i.faceW)} longer: ${outer}.</p>`,
   );
   if (plan.mat) {
     o.push(
-      `<p>Because the frame overlaps the passepartout by ${ft(i.lip)}, that much of each border is hidden. The ${fl(plan.mat.borders.top)} top border shows as ${fl(Math.max(0, plan.mat.visible.top))}.</p>`,
+      `<p>Because the frame overlaps the passepartout by ${ft(plan.cover)}, that much of each border is hidden. The ${fl(plan.mat.borders.top)} top border shows as ${fl(Math.max(0, plan.mat.visible.top))}.</p>`,
     );
   }
-  o.push(fig(frontSVG(plan), `The dashed line is the edge of the ${n}, tucked ${ft(i.lip)} under the frame on each side.`, true));
+  o.push(fig(frontSVG(plan), `The dashed line is the edge of the ${n}, tucked ${ft(plan.cover)} under the frame on each side.`, true));
   o.push(fig(pieceSVG(w, plan, square ? 'All 4' : 'Top & bottom')));
   if (!square) o.push(fig(pieceSVG(h, plan, 'Sides')));
   return o.join('');

@@ -8,6 +8,9 @@ export const BORDER_STEP = 5;
 
 const IN = 25.4;
 
+/** Slack (mm) when matching a standard size, so float or URL rounding does not skip an exact fit. */
+const SNAP_TOLERANCE = 0.5;
+
 /** Standard outer sizes in mm, short side first. */
 export const STANDARD_SIZES: Record<Unit, Array<[number, number]>> = {
   cm: [
@@ -68,7 +71,7 @@ export function snapToStandard(
   let best: [number, number] | null = null;
   for (const [short, long] of STANDARD_SIZES[unit]) {
     const fit: Size = portrait ? { w: short, h: long } : { w: long, h: short };
-    if (fit.w < outer.w || fit.h < outer.h) continue;
+    if (fit.w < outer.w - SNAP_TOLERANCE || fit.h < outer.h - SNAP_TOLERANCE) continue;
     if (!best || short * long < best[0] * best[1]) best = [short, long];
   }
   if (!best) return { borders: b, outer, standard: null };
@@ -82,7 +85,7 @@ export function snapToStandard(
   };
 }
 
-/** Borders that show once the frame lip covers part of each. May be zero or negative. */
-export function visibleBorders(b: Borders, lip: number): Borders {
-  return { top: b.top - lip, side: b.side - lip, bottom: b.bottom - lip };
+/** Borders that show once the frame covers part of each. May be zero or negative. */
+export function visibleBorders(b: Borders, cover: number): Borders {
+  return { top: b.top - cover, side: b.side - cover, bottom: b.bottom - cover };
 }

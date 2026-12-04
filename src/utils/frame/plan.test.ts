@@ -41,4 +41,39 @@ describe('computePlan', () => {
     const mo = computePlan({ ...DEFAULTS, profile: 'moulding' });
     expect(mo.ok && mo.plan.sticks).toBeNull();
   });
+
+  it('leaves play in the moulding rebate', () => {
+    const mo = computePlan({ ...DEFAULTS, profile: 'moulding' });
+    expect(mo.ok).toBe(true);
+    if (mo.ok) {
+      expect(mo.plan.pieces.w).toMatchObject({ inner: 290, outer: 370 });
+      expect(mo.plan.pieces.w.inner + 2 * DEFAULTS.lip).toBe(mo.plan.pocket.w);
+      expect(mo.plan.cover).toBe(5);
+    }
+  });
+
+  it('keeps the pocket, pieces and sticks consistent for both profiles', () => {
+    const over = { artW: 400, artH: 300 };
+    const slat = computePlan({ ...DEFAULTS, ...over });
+    const mo = computePlan({ ...DEFAULTS, ...over, profile: 'moulding' });
+    if (!slat.ok || !mo.ok) throw new Error('expected plans');
+    const inset = slat.plan.sticks!.inset;
+    expect(slat.plan.pieces.w.inner + 2 * inset).toBe(slat.plan.pocket.w);
+    expect(slat.plan.pieces.h.inner + 2 * inset).toBe(slat.plan.pocket.h);
+    expect(mo.plan.pieces.w.inner + 2 * DEFAULTS.lip).toBe(mo.plan.pocket.w);
+    expect(mo.plan.pieces.h.inner + 2 * DEFAULTS.lip).toBe(mo.plan.pocket.h);
+  });
+
+  it('subtracts the moulding play from the largest side and the visible borders', () => {
+    const big = computePlan({ ...DEFAULTS, profile: 'moulding', artW: 1000 });
+    expect(!big.ok && big.errors[0].text).toContain('about 92.5 cm');
+    const mat = computePlan({ ...DEFAULTS, profile: 'moulding', mode: 'mat', artW: 300, artH: 400 });
+    expect(mat.ok && mat.plan.mat?.visible).toEqual({ top: 60, side: 60, bottom: 70 });
+  });
+
+  it('errors when the frame hides the whole opening', () => {
+    const r = computePlan({ ...DEFAULTS, artW: 50, artH: 50, faceW: 100, lip: 30, stickW: 5 });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors[0]).toMatchObject({ level: 'error', field: 'lip' });
+  });
 });

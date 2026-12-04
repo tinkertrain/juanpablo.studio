@@ -30,7 +30,7 @@ export function matFrontSVG(plan: FramePlan): string {
   const i = plan.inputs;
   const fl = (mm: number) => formatLength(mm, i.unit);
   const shows = (mm: number) => (mm > 0 ? `${fl(mm)} shows` : 'hidden by the frame');
-  const lip = i.lip * sc;
+  const lip = plan.cover * sc;
   const o: string[] = [text('tm', W / 2, 26, 'front of the passepartout', 'middle')];
 
   o.push(rect('matb', x0, y0, ow, oh));
@@ -60,7 +60,7 @@ export function matFrontSVG(plan: FramePlan): string {
   return svg(W, by + 76, 'Front of the passepartout with the window, the edge of the art and the borders', o);
 }
 
-/** The back of the board with the pencil lines, the start and stop corners and the cutting direction. */
+/** The back of the board with the pencil lines, the start and stop corners and one possible cutting direction. */
 export function matBackSVG(plan: FramePlan): string {
   if (!plan.mat) return '';
   const { mat, ow, oh, x0, y0, wx, wy, ww, wh } = layout(plan);
@@ -98,5 +98,5 @@ export function matBackSVG(plan: FramePlan): string {
 
   o.push(text('t', W / 2, by + 28, 'back of the board: cut left, bottom, right, top', 'middle', W));
   o.push(text('tm', W / 2, by + 46, 'start and stop each cut at the dots', 'middle', W));
-  return svg(W, by + 60, 'Back of the passepartout board with the four pencil lines, the corner marks and the cutting direction', o);
+  return svg(W, by + 60, 'Back of the passepartout board with the four pencil lines, the corner marks and one possible cutting direction', o);
 }

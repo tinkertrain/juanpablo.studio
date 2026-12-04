@@ -17,7 +17,7 @@ export function renderMatSection(plan: FramePlan): string {
 
   o.push(
     `<p>The board is <strong>${size}</strong>, and the window is <strong>${fl(window.w)} × ${fl(window.h)}</strong>. The window overlaps the art by ${ft(i.matOverlap)} on each side, so the mat holds the edges of the paper. The borders are ${fl(borders.top)} at the top, ${fl(borders.side)} at the sides and ${fl(borders.bottom)} at the bottom.${weighted ? ' The bottom border is a little wider, so the art does not look as if it slides down.' : ''}</p>`,
-    `<p>The frame covers ${ft(i.lip)} of each border. That leaves ${shows(visible.top)} showing at the top, ${shows(visible.side)} at the sides and ${shows(visible.bottom)} at the bottom.</p>`,
+    `<p>The frame covers ${ft(plan.cover)} of each border. That leaves ${shows(visible.top)} showing at the top, ${shows(visible.side)} at the sides and ${shows(visible.bottom)} at the bottom.</p>`,
   );
   if (standard) {
     o.push(`<p>The board is grown to a standard size, so glass and boards can be bought ready cut. The extra goes evenly into the borders.</p>`);

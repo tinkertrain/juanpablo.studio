@@ -117,6 +117,25 @@ describe('frame drawings', () => {
     expect(labelY(narrow, '\\(dashed\\)')).toBeGreaterThan(labelY(narrow, 'outside'));
   });
 
+  it('draws the moulding rebate wall at the rebate width and the stick at lip plus play', () => {
+    expect(crossSectionSVG(planFor({ profile: 'moulding' }))).toMatch(/>6 mm<\/text>/);
+    expect(crossSectionSVG(planFor({ profile: 'moulding' }))).not.toMatch(/>7 mm<\/text>/);
+    expect(crossSectionSVG(plan)).toMatch(/>7 mm<\/text>/);
+  });
+
+  it('labels the moulding rows and measures its leftover on the back edge', () => {
+    const svg = stockLayoutSVG(planFor({ profile: 'moulding' }).stocks[0], 0, planFor({ profile: 'moulding' }));
+    expect(svg).toContain('>back (outer)<');
+    expect(svg).toContain('>inner<');
+    const leftoverY = Number(/y="([\d.]+)"[^>]*>leftover, about 25.7 cm</.exec(svg)![1]);
+    const letterY = Number(/class="tb" x="[\d.]+" y="([\d.]+)"[^>]*>A</.exec(svg)![1]);
+    expect(leftoverY).toBeLessThan(letterY);
+  });
+
+  it('describes the mat cutting direction as one option', () => {
+    expect(matBackSVG(mat)).toContain('one possible cutting direction');
+  });
+
   it('draws one turn button per count', () => {
     const svg = backViewSVG(plan);
     expect(svg.match(/class="btnl"/g)).toHaveLength(plan.buttons.total);

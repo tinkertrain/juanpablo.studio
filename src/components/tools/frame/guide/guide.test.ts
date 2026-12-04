@@ -66,6 +66,18 @@ describe('frame guide', () => {
     expect(afterMitre).toHaveLength(letters.length - m.stocks.length);
   });
 
+  it('explains the moulding opening from the rebate and the play', () => {
+    const layouts = renderLayouts(planFor({ profile: 'moulding' }));
+    expect(layouts).toContain('With 5 mm of frame overlapping each edge (the 6 mm rebate less 1 mm of play)');
+    expect(layouts).toContain('<strong>29.0 cm</strong>');
+    expect(layouts).toContain('<strong>37.0 cm</strong>');
+  });
+
+  it('keeps the safety margin out of a leftover piece', () => {
+    const at = (safety: number) => /up to about ([^<]+?) outside/.exec(renderLeftovers(planFor({ safety })))?.[1];
+    expect(at(5)).not.toBe(at(15));
+  });
+
   it('measures moulding along the back edge', () => {
     const steps = renderSteps(planFor({ profile: 'moulding' }));
     expect(steps).toContain('back edge');

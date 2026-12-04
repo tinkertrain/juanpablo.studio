@@ -10,6 +10,13 @@ describe('validateInputs', () => {
     expect(validateInputs({ ...DEFAULTS, profile: 'moulding', faceW: 15 })).toEqual([]);
   });
 
+  it('errors when the moulding rebate is as deep as the wood', () => {
+    expect(validateInputs({ ...DEFAULTS, profile: 'moulding', rebateD: 20 })).toContainEqual(
+      expect.objectContaining({ level: 'error', field: 'rebateD' }),
+    );
+    expect(validateInputs({ ...DEFAULTS, rebateD: 20 })).toEqual([]);
+  });
+
   it('errors when the lip covers the face', () => {
     expect(validateInputs({ ...DEFAULTS, lip: 40 })).toContainEqual(
       expect.objectContaining({ level: 'error', field: 'lip' }),
@@ -28,6 +35,14 @@ describe('stackCheck', () => {
     expect(stackCheck({ ...DEFAULTS, mode: 'mat' })).toMatchObject({ outcome: 'flush' });
     expect(stackCheck({ ...DEFAULTS, mode: 'mat', backingT: 6 }).outcome).toBe('proud');
     expect(stackCheck({ ...DEFAULTS, mode: 'mat', profile: 'moulding', rebateD: 15 }).outcome).toBe('low');
+  });
+
+  it('suggests a fix for a proud panel that fits its setup', () => {
+    const fix = (over: Partial<typeof DEFAULTS>) => stackCheck({ ...DEFAULTS, panelT: 12, ...over }).message.text;
+    expect(fix({ fillerT: 2 })).toContain('Use a thinner filler or none.');
+    expect(fix({})).toContain('Use thicker sticks.');
+    expect(fix({ profile: 'moulding' })).toContain('Use a moulding with a deeper rebate.');
+    expect(fix({ profile: 'moulding' })).not.toContain('filler');
   });
 });
 

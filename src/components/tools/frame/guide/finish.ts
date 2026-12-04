@@ -68,8 +68,8 @@ export function renderLeftovers(plan: FramePlan): string {
       ? `<p>${list}. Each leftover already has one end mitred in the right direction.</p>`
       : `<p>${list}. ${useful.length > 1 ? 'Their mitred ends point' : 'Its mitred end points'} the wrong way for moulding, so start the next piece with a fresh cut in slot 2.</p>`,
   );
-  const maxOuter = Math.max(...useful.map((s) => s.left)) - 3;
-  const maxSide = maxOuter - 2 * i.faceW + 2 * i.lip;
+  const maxOuter = Math.max(...useful.map((s) => s.left)) - i.safety;
+  const maxSide = maxOuter - 2 * i.faceW + 2 * plan.cover;
   if (maxSide > 0) {
     o.push(
       `<p>A piece cut from a leftover can be up to about ${fl(maxOuter)} outside, which suits a ${noun(plan)} side up to about ${fl(maxSide)}. Collect them from a few frames to make a smaller one. Enter that size at the top to check it.</p>`,

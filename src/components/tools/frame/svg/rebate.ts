@@ -34,7 +34,7 @@ export function crossSectionSVG(plan: FramePlan): string {
   const slat = i.profile === 'slat';
   const layers = stackLayers(plan);
   const { total, pocket } = plan.stack;
-  const inset = stickInset(i.lip, i.play);
+  const wall = slat ? stickInset(i.lip, i.play) : i.lip;
   const rest = slat ? i.woodT : Math.max(1, i.woodT - i.rebateD);
   const up = Math.max(pocket, total);
   const s = Math.min(7, 280 / i.faceW, 210 / (rest + up));
@@ -43,7 +43,7 @@ export function crossSectionSVG(plan: FramePlan): string {
   const left = 210;
   const xi = 370;
   const xr = xi + i.faceW * s;
-  const xw = xi + inset * s;
+  const xw = xi + wall * s;
   const yRest = Math.max(70 + up * s, 30 + (layers.length - 1) * 26);
   const yF = yRest + rest * s;
   const yTop = yRest - pocket * s;
@@ -64,7 +64,7 @@ export function crossSectionSVG(plan: FramePlan): string {
   }
   o.push(text('t', (xi + xr) / 2, (yRest + yF) / 2 + 5, `${slat ? 'slat' : 'moulding'}, ${ft(i.faceW)} × ${ft(i.woodT)}`, 'middle', W));
 
-  const se = xi + i.lip * s;
+  const se = xi + plan.cover * s;
   let y = yRest;
   layers.forEach((layer, k) => {
     const h = layer.t * s;
@@ -86,7 +86,7 @@ export function crossSectionSVG(plan: FramePlan): string {
   o.push(text('t', xr + 40, mid - 2, ft(pocket), 'start', W), text('tm', xr + 40, mid + 14, 'deep', 'start', W));
 
   o.push(path('dim', d`M${xi} ${yF + 8} V${yF + 20} M${xw} ${yF + 8} V${yF + 20} M${xi} ${yF + 14} H${xw}`));
-  o.push(text('t', (xi + xw) / 2, yF + 34, ft(inset), 'middle', W));
+  o.push(text('t', (xi + xw) / 2, yF + 34, ft(wall), 'middle', W));
   const openY = (yRest + yF) / 2;
   o.push(text('tm', (left + xi) / 2, openY - 2, 'the opening:', 'middle'));
   o.push(text('tm', (left + xi) / 2, openY + 14, 'the art shows here', 'middle'));
@@ -117,12 +117,12 @@ export function backViewSVG(plan: FramePlan): string {
   const o: string[] = [text('tm', vw / 2, 26, 'back view', 'middle')];
 
   o.push(framePolys(g));
-  o.push(rect(stack.cls, ...R(i.lip)));
-  const inset = stickInset(i.lip, i.play);
-  if (slat) o.push(path('wood', `${sub(R(inset + i.stickW))} ${sub(R(inset))}`, ' fill-rule="evenodd"'));
-  else o.push(rect('dash', ...R(inset)));
+  o.push(rect(stack.cls, ...R(plan.cover)));
+  const wall = slat ? stickInset(i.lip, i.play) : i.lip;
+  if (slat) o.push(path('wood', `${sub(R(wall + i.stickW))} ${sub(R(wall))}`, ' fill-rule="evenodd"'));
+  else o.push(rect('dash', ...R(wall)));
 
-  const m = (slat ? inset + i.stickW / 2 : inset + i.buttonHead / 2 + 1) * sc;
+  const m = (slat ? wall + i.stickW / 2 : wall + i.buttonHead / 2 + 1) * sc;
   const back = (i.buttonHead / 2) * sc;
   const fwd = (i.buttonL - i.buttonHead / 2) * sc;
   const width = ` stroke-width="${r(Math.max(3, i.buttonHead * sc))}"`;

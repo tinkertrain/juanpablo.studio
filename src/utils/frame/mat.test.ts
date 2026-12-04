@@ -31,7 +31,14 @@ describe('mat', () => {
     ).toBeNull();
   });
 
-  it('subtracts the lip from visible borders', () => {
+  it('snaps an exact fit despite float rounding', () => {
+    const IN = 25.4;
+    const s = snapToStandard({ w: 7 * IN, h: 10 * IN }, { top: 2 * IN, side: 2 * IN, bottom: 2 * IN }, 'in');
+    expect(s.standard?.[0]).toBeCloseTo(279.4);
+    expect(s.standard?.[1]).toBeCloseTo(355.6);
+  });
+
+  it('subtracts the cover from visible borders', () => {
     expect(visibleBorders({ top: 65, side: 65, bottom: 75 }, 6)).toEqual({
       top: 59,
       side: 59,
