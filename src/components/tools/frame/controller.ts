@@ -88,6 +88,9 @@ export function initFrameTool(root: HTMLElement): () => void {
   const form = root.querySelector<HTMLFormElement>('form')!;
   const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('input[data-field]'));
   const keyOf = (input: HTMLInputElement) => input.dataset.field as NumericKey;
+  const errorOf = new Map(
+    inputs.map((input) => [input, root.querySelector<HTMLElement>(`[data-error="${keyOf(input)}"]`)!]),
+  );
   const messages = root.querySelector<HTMLElement>('#frame-messages')!;
   const output = root.querySelector<HTMLElement>('[data-output]')!;
   const printLine = root.querySelector<HTMLElement>('[data-print]');
@@ -98,6 +101,7 @@ export function initFrameTool(root: HTMLElement): () => void {
   let result = computePlan(state);
 
   const isShown = (el: Element) => !el.closest('[hidden]');
+  const unparsedShown = () => inputs.filter((input) => unparsed.has(keyOf(input)) && isShown(input)).map(keyOf);
 
   function writeInputs() {
     for (const input of inputs) {
@@ -141,7 +145,7 @@ export function initFrameTool(root: HTMLElement): () => void {
   }
 
   function showMessages() {
-    const notes: Message[] = [...unparsed].map((field) => ({
+    const notes: Message[] = unparsedShown().map((field) => ({
       level: 'error',
       field,
       text: state.unit === 'in' ? 'Enter a number, such as 14 1/2 or 14.5.' : 'Enter a number, such as 30.5.',
@@ -152,18 +156,18 @@ export function initFrameTool(root: HTMLElement): () => void {
     );
     messages.innerHTML = renderMessages(all);
 
-    const describedBy = new Map<NumericKey, string[]>();
-    all.forEach((m, k) => {
-      if (m.level !== 'error' || !m.field) return;
-      const id = `frame-msg-${k}`;
-      messages.children[k].id = id;
-      describedBy.set(m.field, [...(describedBy.get(m.field) ?? []), id]);
-    });
+    const fieldErrors = new Map<NumericKey, string[]>();
+    for (const m of [...notes, ...found]) {
+      if (m.level === 'error' && m.field) fieldErrors.set(m.field, [...(fieldErrors.get(m.field) ?? []), m.text]);
+    }
     for (const input of inputs) {
-      const ids = describedBy.get(keyOf(input));
-      if (ids) {
+      const texts = fieldErrors.get(keyOf(input));
+      const error = errorOf.get(input)!;
+      error.textContent = texts ? texts.join(' ') : '';
+      error.hidden = !texts;
+      if (texts) {
         input.setAttribute('aria-invalid', 'true');
-        input.setAttribute('aria-describedby', ids.join(' '));
+        input.setAttribute('aria-describedby', error.id);
       } else {
         input.removeAttribute('aria-invalid');
         input.removeAttribute('aria-describedby');
@@ -171,9 +175,13 @@ export function initFrameTool(root: HTMLElement): () => void {
     }
   }
 
+  function showOutput() {
+    output.hidden = !result.ok || unparsedShown().length > 0;
+  }
+
   function render() {
     result = computePlan(state);
-    output.hidden = !result.ok;
+    showOutput();
     if (result.ok) {
       for (const { el, render: html } of sections) {
         el.innerHTML = html(result.plan);
@@ -237,6 +245,7 @@ export function initFrameTool(root: HTMLElement): () => void {
       const mm = parseInput(input.value, state.unit, FIELDS[key].kind);
       if (mm === null) {
         unparsed.add(key);
+        showOutput();
         showMessages();
         return;
       }

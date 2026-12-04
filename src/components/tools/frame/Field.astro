@@ -10,12 +10,15 @@ interface Props {
 const { name } = Astro.props;
 const { kind } = FIELDS[name];
 const label = Astro.props.label ?? FIELDS[name].label;
+const id = `frame-${name}`;
 ---
 
-<label class="field">
-  <span class="field-label" data-label={name}>{label}</span>
+<div class="field">
+  <label class="field-label" for={id} data-label={name}>{label}</label>
+  <span class="field-error" id={`${id}-error`} data-error={name} hidden></span>
   <span class="field-box">
     <input
+      id={id}
       type="text"
       inputmode={DEFAULTS.unit === 'in' ? 'text' : 'decimal'}
       autocomplete="off"
@@ -25,7 +28,7 @@ const label = Astro.props.label ?? FIELDS[name].label;
     />
     <span class="field-unit" data-unit={kind}>{kind === 'length' ? 'cm' : 'mm'}</span>
   </span>
-</label>
+</div>
 
 <style>
   .field {
@@ -36,6 +39,11 @@ const label = Astro.props.label ?? FIELDS[name].label;
   .field-label {
     font-size: 1.3rem;
     line-height: 1.3;
+  }
+  .field-error {
+    font-size: 1.3rem;
+    line-height: 1.3;
+    color: var(--error);
   }
   .field-box {
     display: flex;

@@ -15,7 +15,6 @@ import { borderMessages, stackCheck, turnButtons, validateInputs, type Message }
 export interface FramePlan {
   inputs: FrameInputs;
   closes: Size;
-  /** How much of the art or mat edge the frame hides on each side. */
   cover: number;
   pieces: { w: Piece; h: Piece };
   stocks: StockPlan[];
