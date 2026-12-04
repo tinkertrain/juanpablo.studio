@@ -1,0 +1,177 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { TOOLS, TOOLS_URL } from '../../config/tools';
+import '../../components/tools/drawing.css';
+
+const tool = TOOLS.find((t) => t.slug === 'mitre-sanding-jig')!;
+---
+
+<Layout title={tool.title} description={tool.summary}>
+  <article class="tool-page tool-drawing">
+    <p class="tool-back"><a href={TOOLS_URL}>All tools</a></p>
+    <h1 class="tool-title">{tool.title}</h1>
+    <p>
+      Sanding a mitre by hand tends to round it, because the piece rocks a
+      little with every stroke. This jig, often called a sanding shooting
+      board, guides the sandpaper in a straight line at a fixed angle. It takes
+      off a hair at a time and the mitre stays flat. You can make it from
+      offcuts.
+    </p>
+
+    <div class="fig">
+      <svg
+        viewBox="0 0 680 400"
+        role="img"
+        aria-label="Top view of the sanding jig: base board, rail, sliding sanding block, 45 degree stop and a frame piece"
+      >
+        <rect class="waste" x="40" y="40" width="560" height="300" rx="3"></rect>
+        <rect class="wood" x="40" y="58" width="560" height="24"></rect>
+        <circle class="steel" cx="80" cy="70" r="4"></circle>
+        <circle class="steel" cx="320" cy="70" r="4"></circle>
+        <circle class="steel" cx="560" cy="70" r="4"></circle>
+        <rect class="wood" x="250" y="82" width="240" height="56"></rect>
+        <rect class="grit" x="250" y="135" width="240" height="5"></rect>
+        <path class="arrow" d="M262 110 H478"></path>
+        <polygon class="arrowhead" points="256,110 268,104 268,116"></polygon>
+        <polygon class="arrowhead" points="484,110 472,104 472,116"></polygon>
+        <polygon class="wood" points="300,140 380,140 230,290 150,290"></polygon>
+        <text class="tb" x="254" y="222" text-anchor="middle">piece</text>
+        <polygon
+          class="wood"
+          points="376,146 448,146 448,290 232,290"
+          opacity=".9"></polygon>
+        <circle class="steel" cx="420" cy="190" r="4"></circle>
+        <circle class="steel" cx="420" cy="262" r="4"></circle>
+        <path class="arrow" d="M160 215 L198 253"></path>
+        <polygon
+          class="arrowhead"
+          points="206,261 202.2,248.8 193.8,257.2"></polygon>
+        <text class="t" x="100" y="75">rail, screwed down</text>
+        <text class="t" x="500" y="104">sanding block</text>
+        <text class="tm" x="500" y="120">slides along the rail</text>
+        <text class="tc" x="500" y="148">sandpaper glued to this face</text>
+        <text class="t" x="458" y="214">45° stop, screwed down</text>
+        <text class="tm" x="458" y="230">cut its face at exactly 45°</text>
+        <text class="t" x="60" y="178">press the piece</text>
+        <text class="t" x="60" y="194">against the stop</text>
+        <text class="tm" x="60" y="320">base board, about 40 × 25 cm</text>
+        <text class="tm" x="300" y="28" text-anchor="middle">seen from above</text>
+      </svg>
+      <p class="cap">
+        The frame piece lies face up with its long edge against the 45° stop and
+        the mitre just touching the sandpaper. Slide the block back and forth.
+        It can only move in a straight line, so the mitre stays flat.
+      </p>
+    </div>
+
+    <div class="fig">
+      <svg
+        viewBox="0 0 680 220"
+        role="img"
+        aria-label="End view: the sanding block stands on the base and its sandpaper reaches down to the base, touching the frame piece"
+      >
+        <rect class="waste" x="40" y="160" width="600" height="22"></rect>
+        <rect class="wood" x="70" y="122" width="34" height="38"></rect>
+        <rect class="wood" x="104" y="70" width="80" height="90"></rect>
+        <rect class="grit" x="184" y="70" width="5" height="90"></rect>
+        <rect class="wood" x="189" y="124" width="240" height="36"></rect>
+        <text class="t" x="72" y="112">rail</text>
+        <text class="t" x="144" y="60" text-anchor="middle">sanding block</text>
+        <text class="tc" x="196" y="100">
+          sandpaper reaches right down to the base
+        </text>
+        <text class="t" x="309" y="148" text-anchor="middle">
+          frame piece, 2 cm thick
+        </text>
+        <text class="tm" x="340" y="202" text-anchor="middle">base board</text>
+        <text class="tm" x="640" y="30" text-anchor="end">seen from the end</text>
+      </svg>
+      <p class="cap">
+        The block must sit flat on the base and its sanding face must be at
+        exactly 90° to the base. Check it with a combination square before
+        gluing on the sandpaper.
+      </p>
+    </div>
+
+    <h2>Making it</h2>
+    <ol class="steps">
+      <li>
+        <strong>Base:</strong> any flat board, such as MDF or plywood about 40
+        × 25 cm and at least 12 mm thick. It must not be warped.
+      </li>
+      <li>
+        <strong>Sanding block:</strong> a straight, square piece of wood about
+        5 × 5 × 20 cm. Two offcuts of 4 × 2 cm wood glued face to face work
+        well. Glue 120-grit sandpaper to one side with spray adhesive or
+        double-sided tape, wrapped flush to the bottom edge.
+      </li>
+      <li>
+        <strong>Rail:</strong> a straight strip, such as a 10 × 10 mm stick or a
+        wood offcut. Screw it along the base, then check that the block slides
+        smoothly against it without wobbling.
+      </li>
+      <li>
+        <strong>45° stop:</strong> cut a 45° end on a wood offcut with a mitre
+        box or mitre saw, so it matches your saw's angle exactly. Position it so
+        a frame piece pressed against it presents its mitre flat to the
+        sandpaper, with the stop itself just clear of the block's path. Screw it
+        down.
+      </li>
+    </ol>
+
+    <h2>Using it</h2>
+    <p>
+      Press the piece firmly against the stop with its mitre just touching the
+      sandpaper. Slide the block along the rail a few times, then check the
+      length. Each pass removes very little, so you can correct a piece by a
+      fraction of a millimetre. To make two matching pieces, sand the longer one
+      until both measure the same.
+    </p>
+    <p>
+      If a corner still shows a gap at the inside or outside, put a strip of
+      paper or thin card between the piece and the stop, near one end. That
+      tilts the angle very slightly. Test on the dry-fitted frame and add or
+      remove card until the corner closes.
+    </p>
+
+    <p class="tool-more">
+      Back to the <a href={`${TOOLS_URL}/frame`}>frame calculator</a>.
+    </p>
+  </article>
+</Layout>
+
+<style>
+  .tool-page {
+    padding: 0 var(--margin);
+    max-width: var(--large);
+    margin: 0 auto;
+  }
+  .tool-back {
+    margin: 2rem 0 0;
+    font-size: 1.6rem;
+  }
+  .tool-title {
+    font-family: var(--font-serif);
+    font-size: 3.6rem;
+    margin: 1rem 0 1.5rem;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 2.6rem;
+    margin: 3rem 0 1rem;
+  }
+  p,
+  .steps {
+    font-size: 1.7rem;
+    max-width: 68ch;
+  }
+  .steps {
+    padding-left: 2.2rem;
+  }
+  .steps li {
+    margin-bottom: 1.2rem;
+  }
+  .tool-more {
+    margin-top: 3rem;
+  }
+</style>
