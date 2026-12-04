@@ -17,23 +17,23 @@ describe('mat', () => {
 
   it('snaps to the smallest fitting standard size', () => {
     const win = matWindow({ w: 300, h: 400 }, 4);
-    const s = snapToStandard(win, { top: 65, side: 65, bottom: 75 }, 'cm');
+    const s = snapToStandard(win, { top: 65, side: 65, bottom: 75 }, 'metric');
     expect(s.standard).toEqual([500, 600]);
     expect(s.outer).toEqual({ w: 500, h: 600 });
     expect(s.borders).toEqual({ top: 99, side: 104, bottom: 109 });
   });
 
   it('keeps landscape orientation and reports no fit', () => {
-    const land = snapToStandard({ w: 392, h: 292 }, { top: 65, side: 65, bottom: 75 }, 'cm');
+    const land = snapToStandard({ w: 392, h: 292 }, { top: 65, side: 65, bottom: 75 }, 'metric');
     expect(land.outer).toEqual({ w: 600, h: 500 });
     expect(
-      snapToStandard({ w: 800, h: 1100 }, { top: 65, side: 65, bottom: 75 }, 'cm').standard,
+      snapToStandard({ w: 800, h: 1100 }, { top: 65, side: 65, bottom: 75 }, 'metric').standard,
     ).toBeNull();
   });
 
   it('snaps an exact fit despite float rounding', () => {
     const IN = 25.4;
-    const s = snapToStandard({ w: 7 * IN, h: 10 * IN }, { top: 2 * IN, side: 2 * IN, bottom: 2 * IN }, 'in');
+    const s = snapToStandard({ w: 7 * IN, h: 10 * IN }, { top: 2 * IN, side: 2 * IN, bottom: 2 * IN }, 'imperial');
     expect(s.standard?.[0]).toBeCloseTo(279.4);
     expect(s.standard?.[1]).toBeCloseTo(355.6);
   });

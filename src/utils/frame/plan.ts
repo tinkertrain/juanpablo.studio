@@ -57,7 +57,7 @@ export function computePlan(i: FrameInputs): { ok: true; plan: FramePlan } | { o
         ? suggestBorders(window, i.bottomWeight)
         : { top: i.borderTop, side: i.borderSide, bottom: i.borderBottom };
     const snapped = i.snap
-      ? snapToStandard(window, base, i.unit)
+      ? snapToStandard(window, base, i.standardSizes)
       : { borders: base, outer: matOuter(window, base), standard: null };
     closes = snapped.outer;
     mat = {

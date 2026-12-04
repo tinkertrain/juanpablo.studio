@@ -96,4 +96,15 @@ describe('computePlan', () => {
     expect(field({ profile: 'moulding', rebateD: 200 })).toBe('rebateD');
     expect(field({ mode: 'mat', borderMode: 'manual', borderTop: 9000 })).toBe('borderTop');
   });
+
+  it('snaps to the same standard size whichever unit is shown', () => {
+    const at = (unit: 'cm' | 'in') => {
+      const r = computePlan({ ...DEFAULTS, mode: 'mat', snap: true, unit });
+      if (!r.ok) throw new Error('expected a plan');
+      return { closes: r.plan.closes, w: r.plan.pieces.w.outer, h: r.plan.pieces.h.outer };
+    };
+    expect(at('in')).toEqual(at('cm'));
+    const inches = computePlan({ ...DEFAULTS, mode: 'mat', snap: true, standardSizes: 'imperial' });
+    expect(inches.ok && inches.plan.mat?.standard).toEqual([18 * 25.4, 24 * 25.4]);
+  });
 });

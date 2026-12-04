@@ -3,6 +3,7 @@ import type { Unit, Kind } from './units';
 export type Mode = 'panel' | 'mat';
 export type Profile = 'slat' | 'moulding';
 export type BorderMode = 'suggested' | 'manual';
+export type SizeSystem = 'metric' | 'imperial';
 
 export interface FrameInputs {
   unit: Unit;
@@ -11,6 +12,7 @@ export interface FrameInputs {
   borderMode: BorderMode;
   bottomWeight: boolean;
   snap: boolean;
+  standardSizes: SizeSystem;
   artW: number;
   artH: number;
   panelT: number;
@@ -117,6 +119,7 @@ export const DEFAULTS: FrameInputs = {
   borderMode: 'suggested',
   bottomWeight: true,
   snap: false,
+  standardSizes: 'metric',
   artW: 300,
   artH: 300,
   panelT: 5,
@@ -152,6 +155,7 @@ const ENUMS: Record<string, readonly string[]> = {
   mode: ['panel', 'mat'],
   profile: ['slat', 'moulding'],
   borderMode: ['suggested', 'manual'],
+  standardSizes: ['metric', 'imperial'],
 };
 
 const BOOLEANS = new Set<string>(['bottomWeight', 'snap']);

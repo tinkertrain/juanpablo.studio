@@ -83,6 +83,11 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
           <input type="checkbox" name="bottomWeight" checked /> Wider bottom border
         </label>
         <label class="toggle"><input type="checkbox" name="snap" /> Snap to a standard size</label>
+        <fieldset class="choice sizes" data-only="snap" hidden>
+          <legend>Standard sizes</legend>
+          <label><input type="radio" name="standardSizes" value="metric" checked /> Metric sizes</label>
+          <label><input type="radio" name="standardSizes" value="imperial" /> Inch sizes</label>
+        </fieldset>
         <div class="fields" data-group hidden>
           <Field name="borderTop" />
           <Field name="borderSide" />
@@ -206,6 +211,9 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
   .toggle {
     display: flex;
     margin: 0 0 0.8rem;
+  }
+  .sizes {
+    margin-left: 2.2rem;
   }
   .frame-unit {
     margin-bottom: 1.6rem;

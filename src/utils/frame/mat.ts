@@ -1,5 +1,5 @@
 import type { Size } from './geometry';
-import type { Unit } from './units';
+import type { SizeSystem } from './inputs';
 
 export const BORDER_FACTOR = 0.22;
 export const BOTTOM_FACTOR = 1.15;
@@ -12,8 +12,8 @@ const IN = 25.4;
 const SNAP_TOLERANCE = 0.5;
 
 /** Standard outer sizes in mm, short side first. */
-export const STANDARD_SIZES: Record<Unit, Array<[number, number]>> = {
-  cm: [
+export const STANDARD_SIZES: Record<SizeSystem, Array<[number, number]>> = {
+  metric: [
     [130, 180],
     [180, 240],
     [200, 250],
@@ -25,7 +25,7 @@ export const STANDARD_SIZES: Record<Unit, Array<[number, number]>> = {
     [600, 800],
     [700, 1000],
   ],
-  in: (
+  imperial: (
     [
       [5, 7],
       [8, 10],
@@ -64,12 +64,12 @@ export function matOuter(window: Size, b: Borders): Size {
 export function snapToStandard(
   window: Size,
   b: Borders,
-  unit: Unit,
+  sizes: SizeSystem,
 ): { borders: Borders; outer: Size; standard: [number, number] | null } {
   const outer = matOuter(window, b);
   const portrait = outer.w <= outer.h;
   let best: [number, number] | null = null;
-  for (const [short, long] of STANDARD_SIZES[unit]) {
+  for (const [short, long] of STANDARD_SIZES[sizes]) {
     const fit: Size = portrait ? { w: short, h: long } : { w: long, h: short };
     if (fit.w < outer.w - SNAP_TOLERANCE || fit.h < outer.h - SNAP_TOLERANCE) continue;
     if (!best || short * long < best[0] * best[1]) best = [short, long];

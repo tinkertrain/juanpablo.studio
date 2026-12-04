@@ -18,10 +18,10 @@ import { renderLayouts, renderSteps } from './guide/cutting';
 import { renderRebate } from './guide/rebate';
 import { renderAssembly, renderLeftovers } from './guide/finish';
 
-type Choice = 'unit' | 'mode' | 'profile' | 'borderMode';
+type Choice = 'unit' | 'mode' | 'profile' | 'borderMode' | 'standardSizes';
 type Toggle = 'bottomWeight' | 'snap';
 
-const CHOICES: readonly Choice[] = ['unit', 'mode', 'profile', 'borderMode'];
+const CHOICES: readonly Choice[] = ['unit', 'mode', 'profile', 'borderMode', 'standardSizes'];
 const TOGGLES: readonly Toggle[] = ['bottomWeight', 'snap'];
 
 const SECTIONS: ReadonlyArray<[string, (plan: FramePlan) => string]> = [
@@ -138,8 +138,9 @@ export function initFrameTool(root: HTMLElement): () => void {
       const fields = Array.from(el.querySelectorAll<HTMLInputElement>('input[data-field]'));
       el.hidden = !fields.some((input) => applies.has(keyOf(input)));
     });
+    const active = new Set<string>([state.borderMode, ...(state.snap ? ['snap'] : [])]);
     root.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => {
-      el.hidden = el.dataset.only !== state.borderMode;
+      el.hidden = !active.has(el.dataset.only!);
     });
   }
 
@@ -280,6 +281,7 @@ export function initFrameTool(root: HTMLElement): () => void {
         update();
       } else if (input.type === 'checkbox' && TOGGLES.includes(input.name as Toggle)) {
         state[input.name as Toggle] = input.checked;
+        writeVisibility();
         update();
       }
     },

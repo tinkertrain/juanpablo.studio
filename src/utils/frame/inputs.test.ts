@@ -23,6 +23,12 @@ describe('frame inputs', () => {
     expect(fromQuery(new URLSearchParams('artW=400&unknown=1')).artW).toBe(400);
   });
 
+  it('round-trips the standard size list and rejects unknown ones', () => {
+    expect(DEFAULTS.standardSizes).toBe('metric');
+    expect(fromQuery(new URLSearchParams('standardSizes=imperial')).standardSizes).toBe('imperial');
+    expect(fromQuery(new URLSearchParams('standardSizes=paper')).standardSizes).toBe('metric');
+  });
+
   it('parses booleans as 1 or 0 only', () => {
     expect(fromQuery(new URLSearchParams('snap=1')).snap).toBe(true);
     expect(fromQuery(new URLSearchParams('bottomWeight=0')).bottomWeight).toBe(false);
