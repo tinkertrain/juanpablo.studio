@@ -1,0 +1,57 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import FrameTool from '../../components/tools/frame/FrameTool.astro';
+import { TOOLS, TOOLS_URL } from '../../config/tools';
+import '../../components/tools/drawing.css';
+
+const tool = TOOLS.find((t) => t.slug === 'frame')!;
+---
+
+<Layout title={tool.title} description={tool.summary}>
+  <article class="tool-page tool-drawing">
+    <p class="tool-back"><a href={TOOLS_URL}>All tools</a></p>
+    <h1 class="tool-title">{tool.title}</h1>
+    <p class="tool-intro">
+      Enter the size of the work and the wood you have. The cut lengths, the
+      drawings and the steps below follow the numbers. The page remembers them,
+      and the link in the address bar shares them.
+    </p>
+    <FrameTool />
+  </article>
+</Layout>
+
+<style>
+  .tool-page {
+    padding: 0 var(--margin) 4rem;
+    max-width: var(--large);
+    margin: 0 auto;
+  }
+  .tool-back {
+    margin: 2rem 0 0;
+    font-size: 1.6rem;
+  }
+  .tool-title {
+    font-family: var(--font-serif);
+    font-size: 3.6rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .tool-intro {
+    font-size: 1.7rem;
+    max-width: 68ch;
+    margin: 0 0 2rem;
+  }
+
+  @media print {
+    :global(:root[data-theme='dark']) {
+      --color-base: var(--indigo);
+      --color-bg: var(--titanium-white);
+      --color-border: var(--yellow-deep);
+    }
+    :global(.site-head),
+    :global(.site-foot),
+    .tool-back,
+    .tool-intro {
+      display: none;
+    }
+  }
+</style>

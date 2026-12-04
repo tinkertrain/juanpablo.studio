@@ -12,14 +12,16 @@
   --tape: color-mix(in srgb, var(--color-border) 75%, var(--color-bg));
 }
 
-[data-theme='dark'] .tool-drawing {
-  --wood: #8c6b3c;
-  --wood-edge: #c9a25f;
-  --waste: color-mix(in srgb, var(--color-base) 22%, var(--color-bg));
-  --cut: #ef6a5e;
-  --steel: color-mix(in srgb, var(--color-base) 55%, var(--color-bg));
-  --panel: color-mix(in srgb, var(--color-hover) 55%, var(--color-bg));
-  --tape: color-mix(in srgb, var(--color-border) 60%, var(--color-bg));
+@media screen {
+  [data-theme='dark'] .tool-drawing {
+    --wood: #8c6b3c;
+    --wood-edge: #c9a25f;
+    --waste: color-mix(in srgb, var(--color-base) 22%, var(--color-bg));
+    --cut: #ef6a5e;
+    --steel: color-mix(in srgb, var(--color-base) 55%, var(--color-bg));
+    --panel: color-mix(in srgb, var(--color-hover) 55%, var(--color-bg));
+    --tape: color-mix(in srgb, var(--color-border) 60%, var(--color-bg));
+  }
 }
 
 .tool-drawing .rest {

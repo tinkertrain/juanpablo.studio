@@ -1,0 +1,244 @@
+import {
+  DEFAULTS,
+  FIELDS,
+  STORAGE_KEY,
+  fromQuery,
+  toQuery,
+  type FrameInputs,
+  type NumericKey,
+} from '../../../utils/frame/inputs';
+import { formatInput, formatLength, formatThin, parseInput, type Kind, type Unit } from '../../../utils/frame/units';
+import { computePlan, type FramePlan } from '../../../utils/frame/plan';
+import { matWindow, suggestBorders } from '../../../utils/frame/mat';
+import type { Message } from '../../../utils/frame/checks';
+import { renderMessages, renderSummary } from './guide/summary';
+import { renderMatSection } from './guide/mat';
+import { renderLayouts, renderSteps } from './guide/cutting';
+import { renderRebate } from './guide/rebate';
+import { renderAssembly, renderLeftovers } from './guide/finish';
+
+type Choice = 'unit' | 'mode' | 'profile' | 'borderMode';
+type Toggle = 'bottomWeight' | 'snap';
+
+const CHOICES: readonly Choice[] = ['unit', 'mode', 'profile', 'borderMode'];
+const TOGGLES: readonly Toggle[] = ['bottomWeight', 'snap'];
+
+const SECTIONS: ReadonlyArray<[string, (plan: FramePlan) => string]> = [
+  ['summary', renderSummary],
+  ['mat', renderMatSection],
+  ['layouts', renderLayouts],
+  ['steps', renderSteps],
+  ['rebate', renderRebate],
+  ['assembly', renderAssembly],
+  ['leftovers', renderLeftovers],
+];
+
+const NAMES: Record<string, string> = {
+  panel: 'Panel',
+  mat: 'Art on paper with passepartout',
+  slat: 'flat slat',
+  moulding: 'rebated moulding',
+};
+
+function labelFor(key: NumericKey, profile: FrameInputs['profile']): string {
+  if (key !== 'lip') return FIELDS[key].label;
+  return profile === 'slat' ? 'Overlap on the art' : 'Rebate width';
+}
+
+const unitText = (kind: Kind, unit: Unit) => (unit === 'in' ? 'in' : kind === 'length' ? 'cm' : 'mm');
+
+function savedQuery(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** The guide shows the stack message under the cross-section, so the top list leaves it out. */
+const withoutStack = (plan: FramePlan) => plan.messages.filter((m) => m !== plan.stack.message);
+
+function store(query: string) {
+  try {
+    localStorage.setItem(STORAGE_KEY, query);
+  } catch {
+    // Storage can be blocked or full. The URL still holds the state.
+  }
+}
+
+function loadState(): FrameInputs {
+  if (location.search.length > 1) return fromQuery(new URLSearchParams(location.search));
+  const saved = savedQuery();
+  return saved === null ? { ...DEFAULTS } : fromQuery(new URLSearchParams(saved));
+}
+
+/** Wires the frame form to the guide and returns a cleanup that removes every listener. */
+export function initFrameTool(root: HTMLElement): () => void {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const state = loadState();
+  const unparsed = new Set<NumericKey>();
+
+  const form = root.querySelector<HTMLFormElement>('form')!;
+  const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('input[data-field]'));
+  const keyOf = (input: HTMLInputElement) => input.dataset.field as NumericKey;
+  const messages = root.querySelector<HTMLElement>('#frame-messages')!;
+  const output = root.querySelector<HTMLElement>('[data-output]')!;
+  const printLine = root.querySelector<HTMLElement>('[data-print]');
+  const sections = SECTIONS.map(([name, render]) => ({
+    el: root.querySelector<HTMLElement>(`[data-out="${name}"]`)!,
+    render,
+  }));
+  let result = computePlan(state);
+
+  const isShown = (el: Element) => !el.closest('[hidden]');
+
+  function writeInputs() {
+    for (const input of inputs) {
+      const key = keyOf(input);
+      input.value = formatInput(state[key], state.unit, FIELDS[key].kind);
+    }
+    unparsed.clear();
+  }
+
+  function writeChoices() {
+    form.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((radio) => {
+      radio.checked = state[radio.name as Choice] === radio.value;
+    });
+    form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((box) => {
+      box.checked = state[box.name as Toggle];
+    });
+  }
+
+  function writeLabels() {
+    root.querySelectorAll<HTMLElement>('[data-unit]').forEach((el) => {
+      el.textContent = unitText(el.dataset.unit as Kind, state.unit);
+    });
+    root.querySelectorAll<HTMLElement>('[data-label]').forEach((el) => {
+      el.textContent = labelFor(el.dataset.label as NumericKey, state.profile);
+    });
+    const active = new Set<string>([state.mode, state.profile, state.borderMode]);
+    root.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => {
+      el.hidden = !active.has(el.dataset.only!);
+    });
+  }
+
+  function writePrintLine() {
+    if (!printLine) return;
+    const values = inputs.filter(isShown).map((input) => {
+      const key = keyOf(input);
+      const format = FIELDS[key].kind === 'length' ? formatLength : formatThin;
+      return `${labelFor(key, state.profile)} ${format(state[key], state.unit)}`;
+    });
+    printLine.textContent = `${NAMES[state.mode]}, ${NAMES[state.profile]}. ${values.join(', ')}.`;
+  }
+
+  function showMessages() {
+    const notes: Message[] = [...unparsed].map((field) => ({
+      level: 'error',
+      field,
+      text: state.unit === 'in' ? 'Enter a number, such as 14 1/2 or 14.5.' : 'Enter a number, such as 30.5.',
+    }));
+    const found = result.ok ? withoutStack(result.plan) : result.errors;
+    const all = [...notes, ...found].map((m) =>
+      m.level === 'error' && m.field ? { ...m, text: `<strong>${labelFor(m.field, state.profile)}.</strong> ${m.text}` } : m,
+    );
+    messages.innerHTML = renderMessages(all);
+
+    const invalid = new Set(all.filter((m) => m.level === 'error' && m.field).map((m) => m.field));
+    for (const input of inputs) {
+      if (invalid.has(keyOf(input))) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function render() {
+    result = computePlan(state);
+    output.hidden = !result.ok;
+    if (result.ok) {
+      for (const { el, render: html } of sections) {
+        el.innerHTML = html(result.plan);
+        el.hidden = el.innerHTML === '';
+      }
+    }
+    showMessages();
+    writePrintLine();
+  }
+
+  function syncUrl(): string {
+    const query = toQuery(state);
+    history.replaceState(history.state, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
+    return query;
+  }
+
+  function update() {
+    render();
+    store(syncUrl());
+  }
+
+  function copySuggestedBorders() {
+    const suggested = suggestBorders(
+      matWindow({ w: state.artW, h: state.artH }, state.matOverlap),
+      state.bottomWeight,
+    );
+    state.borderTop = suggested.top;
+    state.borderSide = suggested.side;
+    state.borderBottom = suggested.bottom;
+    for (const input of inputs) {
+      const key = keyOf(input);
+      if (key === 'borderTop' || key === 'borderSide' || key === 'borderBottom') {
+        input.value = formatInput(state[key], state.unit, FIELDS[key].kind);
+        unparsed.delete(key);
+      }
+    }
+  }
+
+  form.addEventListener('submit', (e) => e.preventDefault(), { signal });
+
+  form.addEventListener(
+    'input',
+    (e) => {
+      const input = e.target;
+      if (!(input instanceof HTMLInputElement) || !input.dataset.field) return;
+      const key = keyOf(input);
+      const mm = parseInput(input.value, state.unit, FIELDS[key].kind);
+      if (mm === null) {
+        unparsed.add(key);
+        showMessages();
+        return;
+      }
+      unparsed.delete(key);
+      state[key] = mm;
+      update();
+    },
+    { signal },
+  );
+
+  form.addEventListener(
+    'change',
+    (e) => {
+      const input = e.target;
+      if (!(input instanceof HTMLInputElement)) return;
+      if (input.type === 'radio' && CHOICES.includes(input.name as Choice)) {
+        const name = input.name as Choice;
+        (state as unknown as Record<Choice, string>)[name] = input.value;
+        if (name === 'unit') writeInputs();
+        if (name === 'borderMode' && input.value === 'manual') copySuggestedBorders();
+        writeLabels();
+        update();
+      } else if (input.type === 'checkbox' && TOGGLES.includes(input.name as Toggle)) {
+        state[input.name as Toggle] = input.checked;
+        update();
+      }
+    },
+    { signal },
+  );
+
+  writeInputs();
+  writeChoices();
+  writeLabels();
+  render();
+  syncUrl();
+
+  return () => controller.abort();
+}

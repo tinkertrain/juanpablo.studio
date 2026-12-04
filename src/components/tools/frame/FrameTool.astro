@@ -1,0 +1,400 @@
+---
+import Field from './Field.astro';
+import { DEFAULTS } from '../../../utils/frame/inputs';
+import { computePlan } from '../../../utils/frame/plan';
+import { renderSummary } from './guide/summary';
+import { renderMatSection } from './guide/mat';
+import { renderLayouts, renderSteps } from './guide/cutting';
+import { renderRebate } from './guide/rebate';
+import { renderAssembly, renderLeftovers, renderWhatIUse } from './guide/finish';
+
+const result = computePlan(DEFAULTS);
+const plan = result.ok ? result.plan : null;
+const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render(plan) : '');
+---
+
+<div class="frame-tool" data-frame-tool>
+  <form class="frame-form" novalidate>
+    <fieldset class="choice frame-unit">
+      <legend>Units</legend>
+      <label><input type="radio" name="unit" value="cm" checked /> cm and mm</label>
+      <label><input type="radio" name="unit" value="in" /> inches</label>
+    </fieldset>
+
+    <div class="frame-groups">
+      <fieldset class="group">
+        <legend>What goes in the frame</legend>
+        <fieldset class="choice">
+          <legend>Kind of work</legend>
+          <label><input type="radio" name="mode" value="panel" checked /> Panel</label>
+          <label><input type="radio" name="mode" value="mat" /> Art on paper with passepartout</label>
+        </fieldset>
+        <div class="fields">
+          <Field name="artW" />
+          <Field name="artH" />
+        </div>
+        <div class="fields" data-only="panel">
+          <Field name="panelT" />
+          <Field name="fillerT" />
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Wood</legend>
+        <fieldset class="choice">
+          <legend>Profile</legend>
+          <label><input type="radio" name="profile" value="slat" checked /> Flat slat</label>
+          <label><input type="radio" name="profile" value="moulding" /> Rebated moulding</label>
+        </fieldset>
+        <div class="fields">
+          <Field name="stockL" />
+          <Field name="faceW" />
+          <Field name="woodT" />
+          <Field name="lip" label="Overlap on the art" />
+        </div>
+        <div class="fields" data-only="moulding" hidden>
+          <Field name="rebateD" />
+        </div>
+        <div class="fields" data-only="slat">
+          <Field name="stickW" />
+          <Field name="stickT" />
+        </div>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <div class="fields">
+            <Field name="kerf" />
+            <Field name="play" />
+            <Field name="safety" />
+          </div>
+        </details>
+      </fieldset>
+
+      <fieldset class="group" data-only="mat" hidden>
+        <legend>Passepartout</legend>
+        <div class="fields">
+          <Field name="matOverlap" />
+        </div>
+        <fieldset class="choice">
+          <legend>Borders</legend>
+          <label><input type="radio" name="borderMode" value="suggested" checked /> Suggested</label>
+          <label><input type="radio" name="borderMode" value="manual" /> Manual</label>
+        </fieldset>
+        <label class="toggle" data-only="suggested">
+          <input type="checkbox" name="bottomWeight" checked /> Wider bottom border
+        </label>
+        <label class="toggle"><input type="checkbox" name="snap" /> Snap to a standard size</label>
+        <div class="fields" data-only="manual" hidden>
+          <Field name="borderTop" />
+          <Field name="borderSide" />
+          <Field name="borderBottom" />
+        </div>
+        <div class="fields">
+          <Field name="glassT" />
+          <Field name="matT" />
+          <Field name="mountT" />
+          <Field name="backingT" />
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Turn buttons</legend>
+        <div class="fields">
+          <Field name="buttonL" />
+          <Field name="buttonHead" />
+          <Field name="screwD" />
+          <Field name="screwL" />
+        </div>
+      </fieldset>
+    </div>
+  </form>
+
+  <p class="frame-print" data-print></p>
+
+  <div id="frame-messages" class="frame-messages"></div>
+
+  <div class="frame-out" data-output>
+    <section data-out="summary" aria-live="polite" set:html={html(renderSummary)} />
+    <section data-out="mat" hidden set:html={html(renderMatSection)} />
+    <section data-out="layouts" set:html={html(renderLayouts)} />
+    <section data-out="steps" set:html={html(renderSteps)} />
+    <section data-out="rebate" set:html={html(renderRebate)} />
+    <section data-out="assembly" set:html={html(renderAssembly)} />
+    <section data-out="leftovers" set:html={html(renderLeftovers)} />
+  </div>
+  <section class="frame-out" set:html={renderWhatIUse()} />
+</div>
+
+<script>
+  import { initFrameTool } from './controller';
+
+  let cleanup: (() => void) | null = null;
+
+  document.addEventListener('astro:page-load', () => {
+    cleanup?.();
+    const root = document.querySelector<HTMLElement>('[data-frame-tool]');
+    cleanup = root ? initFrameTool(root) : null;
+  });
+
+  document.addEventListener('astro:before-swap', () => {
+    cleanup?.();
+    cleanup = null;
+  });
+</script>
+
+<style>
+  .frame-tool [hidden] {
+    display: none !important;
+  }
+
+  .frame-form {
+    font-family: var(--font-sans-serif);
+    font-size: 1.5rem;
+    margin: 0 0 2rem;
+  }
+  fieldset {
+    border: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+  }
+  .frame-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
+    gap: 1.6rem;
+    align-items: start;
+  }
+  .group {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.6rem 1.6rem;
+  }
+  .group > legend {
+    font-family: var(--font-serif);
+    font-size: 1.9rem;
+    font-weight: var(--font-bold);
+    padding: 0 0.6rem;
+    margin-left: -0.6rem;
+  }
+  .choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.6rem;
+    margin: 0 0 1.2rem;
+  }
+  .choice legend {
+    width: 100%;
+    font-size: 1.3rem;
+    color: color-mix(in srgb, var(--color-base) 70%, var(--color-bg));
+    margin-bottom: 0.4rem;
+  }
+  .choice label,
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+  }
+  .toggle {
+    display: flex;
+    margin: 0 0 0.8rem;
+  }
+  .frame-unit {
+    margin-bottom: 1.6rem;
+  }
+  input[type='radio'],
+  input[type='checkbox'] {
+    accent-color: var(--color-hover);
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1rem 1.2rem;
+    margin: 0 0 1.2rem;
+  }
+  .fields:last-child {
+    margin-bottom: 0;
+  }
+  .advanced {
+    margin-top: 1.2rem;
+  }
+  .advanced summary {
+    cursor: pointer;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .frame-print {
+    display: none;
+  }
+
+  @media print {
+    .frame-form {
+      display: none;
+    }
+    .frame-print {
+      display: block;
+      font-family: var(--font-sans-serif);
+      font-size: 1.3rem;
+    }
+  }
+</style>
+
+<style is:global>
+  .frame-tool {
+    --ok: #2f7d4f;
+    --warn: #b7791f;
+    --error: #c3362b;
+  }
+  @media screen {
+    [data-theme='dark'] .frame-tool {
+      --ok: #6fcf97;
+      --warn: #f6c35b;
+      --error: #ef6a5e;
+    }
+    [data-theme='dark'] .frame-out a {
+      color: var(--color-border);
+    }
+  }
+
+  .frame-tool .msg-ok,
+  .frame-tool .msg-warn,
+  .frame-tool .msg-error {
+    font-family: var(--font-sans-serif);
+    font-size: 1.5rem;
+    line-height: 1.5;
+    max-width: 68ch;
+    margin: 1rem 0;
+    padding: 0.8rem 1.2rem;
+    border-left: 4px solid var(--level);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: color-mix(in srgb, var(--level) 12%, var(--color-bg));
+  }
+  .frame-tool .msg-ok {
+    --level: var(--ok);
+  }
+  .frame-tool .msg-warn {
+    --level: var(--warn);
+  }
+  .frame-tool .msg-error {
+    --level: var(--error);
+  }
+
+  .frame-out h2 {
+    font-family: var(--font-serif);
+    font-size: 2.6rem;
+    margin: 3rem 0 1rem;
+  }
+  .frame-out h3 {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    margin: 2rem 0 0.8rem;
+  }
+  .frame-out h4 {
+    font-family: var(--font-sans-serif);
+    font-size: 1.7rem;
+    margin: 2rem 0 0.8rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .frame-out p:not(.cap),
+  .frame-out li {
+    font-size: 1.7rem;
+  }
+  .frame-out p:not(.cap) {
+    max-width: 68ch;
+    margin: 0 0 1rem;
+  }
+  .frame-out .fig {
+    max-width: 76rem;
+  }
+  .frame-out a {
+    color: var(--color-hover);
+  }
+
+  .frame-out .nums {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr));
+    gap: 1rem;
+    margin: 1rem 0 2rem;
+  }
+  .frame-out .nums > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1.2rem 1.4rem;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--color-border) 22%, var(--color-bg));
+  }
+  .frame-out .nums b {
+    font-family: var(--font-sans-serif);
+    font-size: 2.2rem;
+    line-height: 1.2;
+  }
+  .frame-out .nums span {
+    font-family: var(--font-sans-serif);
+    font-size: 1.3rem;
+    line-height: 1.3;
+    color: color-mix(in srgb, var(--color-base) 70%, var(--color-bg));
+  }
+
+  .frame-out ul,
+  .frame-out ol {
+    padding-left: 2.2rem;
+    margin: 0 0 1.2rem;
+  }
+  .frame-out ul:not(.tools) {
+    max-width: 68ch;
+  }
+  .frame-out .tools {
+    columns: 2 26rem;
+    column-gap: 3rem;
+  }
+  .frame-out .tools li {
+    break-inside: avoid;
+    margin-bottom: 0.4rem;
+  }
+  .frame-out .steps > li {
+    margin-bottom: 2rem;
+  }
+  .frame-out .steps > li::marker {
+    font-family: var(--font-serif);
+    font-weight: var(--font-bold);
+    font-size: 2rem;
+  }
+  .frame-out .steps > li > h3 {
+    margin-top: 0;
+  }
+  .frame-out .cuts {
+    list-style: none;
+    padding-left: 0;
+  }
+  .frame-out .cuts > li {
+    margin-bottom: 1.6rem;
+  }
+  .frame-out .check {
+    font-family: var(--font-sans-serif);
+    font-size: 1.5rem;
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--color-hover) 10%, var(--color-bg));
+  }
+
+  @media print {
+    .frame-out .fig,
+    .frame-out .nums,
+    .frame-out .check,
+    .frame-out .msg-ok,
+    .frame-out .msg-warn,
+    .frame-out .msg-error {
+      break-inside: avoid;
+    }
+    .frame-out h2,
+    .frame-out h3,
+    .frame-out h4 {
+      break-after: avoid;
+    }
+  }
+</style>
