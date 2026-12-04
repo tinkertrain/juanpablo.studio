@@ -1,0 +1,49 @@
+import { describe, it, expect } from 'vitest';
+import { validateInputs, stackCheck, turnButtons, borderMessages } from './checks';
+import { DEFAULTS } from './inputs';
+
+describe('validateInputs', () => {
+  it('reports range and fit errors', () => {
+    expect(validateInputs(DEFAULTS)).toEqual([]);
+    expect(validateInputs({ ...DEFAULTS, artW: 10 })[0]).toMatchObject({ level: 'error', field: 'artW' });
+    expect(validateInputs({ ...DEFAULTS, faceW: 15 }).some((m) => m.text.includes('stick'))).toBe(true);
+    expect(validateInputs({ ...DEFAULTS, profile: 'moulding', faceW: 15 })).toEqual([]);
+  });
+
+  it('errors when the lip covers the face', () => {
+    expect(validateInputs({ ...DEFAULTS, lip: 40 })).toContainEqual(
+      expect.objectContaining({ level: 'error', field: 'lip' }),
+    );
+  });
+});
+
+describe('stackCheck', () => {
+  it('classifies the stack against the pocket', () => {
+    const panel = stackCheck(DEFAULTS);
+    expect(panel).toMatchObject({ total: 5, pocket: 10, outcome: 'low', filler: 5 });
+    expect(panel.message.text).toBe(
+      'Add about 5 mm of foam board or card behind the panel, so the turn buttons press on it.',
+    );
+    expect(stackCheck({ ...DEFAULTS, fillerT: 5 }).outcome).toBe('flush');
+    expect(stackCheck({ ...DEFAULTS, mode: 'mat' })).toMatchObject({ outcome: 'flush' });
+    expect(stackCheck({ ...DEFAULTS, mode: 'mat', backingT: 6 }).outcome).toBe('proud');
+    expect(stackCheck({ ...DEFAULTS, mode: 'mat', profile: 'moulding', rebateD: 15 }).outcome).toBe('low');
+  });
+});
+
+describe('turnButtons', () => {
+  it('counts buttons and flags short reach or long screws', () => {
+    const tb = turnButtons(DEFAULTS, { w: 300, h: 300 });
+    expect(tb).toMatchObject({ reach: 15.5, overlap: 10.5, pilot: 1.5, perTopBottom: 1, perSide: 1, total: 4, messages: [] });
+    expect(turnButtons(DEFAULTS, { w: 900, h: 300 }).perTopBottom).toBe(3);
+    expect(turnButtons({ ...DEFAULTS, buttonL: 12 }, { w: 300, h: 300 }).messages[0].level).toBe('warn');
+    expect(turnButtons({ ...DEFAULTS, profile: 'moulding', screwL: 25 }, { w: 300, h: 300 }).messages[0].level).toBe('warn');
+  });
+});
+
+describe('borderMessages', () => {
+  it('warns about borders hidden by the frame', () => {
+    expect(borderMessages({ top: 6, side: 65, bottom: 75 }, 6, 'cm')).toHaveLength(1);
+    expect(borderMessages({ top: 65, side: 65, bottom: 75 }, 6, 'cm')).toEqual([]);
+  });
+});
