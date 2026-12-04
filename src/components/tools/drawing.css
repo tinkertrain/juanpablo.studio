@@ -1,0 +1,171 @@
+.tool-drawing {
+  --ink: var(--color-base);
+  --surface: var(--color-bg);
+  --muted: color-mix(in srgb, var(--color-base) 62%, var(--color-bg));
+  --line: color-mix(in srgb, var(--color-base) 20%, var(--color-bg));
+  --wood: color-mix(in srgb, #e7c996 85%, var(--color-bg));
+  --wood-edge: #a7834d;
+  --waste: color-mix(in srgb, var(--color-base) 14%, var(--color-bg));
+  --cut: #c3362b;
+  --steel: color-mix(in srgb, var(--color-base) 45%, var(--color-bg));
+  --panel: color-mix(in srgb, var(--color-hover) 35%, var(--color-bg));
+  --tape: color-mix(in srgb, var(--color-border) 75%, var(--color-bg));
+}
+
+[data-theme='dark'] .tool-drawing {
+  --wood: #8c6b3c;
+  --wood-edge: #c9a25f;
+  --waste: color-mix(in srgb, var(--color-base) 22%, var(--color-bg));
+  --cut: #ef6a5e;
+  --steel: color-mix(in srgb, var(--color-base) 55%, var(--color-bg));
+  --panel: color-mix(in srgb, var(--color-hover) 55%, var(--color-bg));
+  --tape: color-mix(in srgb, var(--color-border) 60%, var(--color-bg));
+}
+
+.tool-drawing .rest {
+  fill: var(--wood);
+  opacity: 0.45;
+  stroke: var(--wood-edge);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.tool-drawing .tick {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.tool-drawing .dot {
+  fill: var(--ink);
+}
+.tool-drawing .grit {
+  fill: var(--muted);
+}
+.tool-drawing .arrow {
+  stroke: var(--ink);
+  stroke-width: 2;
+  fill: none;
+}
+.tool-drawing .arrowhead {
+  fill: var(--ink);
+}
+.tool-drawing .wood {
+  fill: var(--wood);
+  stroke: var(--wood-edge);
+  stroke-width: 1.2;
+}
+.tool-drawing .waste {
+  fill: var(--waste);
+  stroke: var(--wood-edge);
+  stroke-width: 1;
+}
+.tool-drawing .cutl {
+  stroke: var(--cut);
+  stroke-width: 2.5;
+  fill: none;
+}
+.tool-drawing .dim {
+  stroke: var(--muted);
+  stroke-width: 1;
+  fill: none;
+}
+.tool-drawing .dash {
+  stroke: var(--muted);
+  stroke-width: 1.4;
+  fill: none;
+  stroke-dasharray: 6 4;
+}
+.tool-drawing .panelf {
+  fill: var(--panel);
+  opacity: 0.55;
+}
+.tool-drawing .steel {
+  fill: var(--steel);
+  stroke: var(--ink);
+  stroke-width: 0.6;
+}
+.tool-drawing .hole {
+  fill: var(--surface);
+}
+.tool-drawing .tape {
+  fill: var(--tape);
+  opacity: 0.9;
+}
+.tool-drawing .wall {
+  fill: var(--steel);
+  opacity: 0.55;
+}
+.tool-drawing .base {
+  fill: var(--waste);
+  opacity: 0.5;
+}
+.tool-drawing .t {
+  fill: var(--ink);
+  font: 500 14px var(--font-sans-serif);
+}
+.tool-drawing .tm {
+  fill: var(--muted);
+  font: 500 13px var(--font-sans-serif);
+}
+.tool-drawing .tb {
+  fill: var(--ink);
+  font: 600 18px var(--font-sans-serif);
+}
+.tool-drawing .tc {
+  fill: var(--cut);
+  font: 600 14px var(--font-sans-serif);
+}
+.tool-drawing .glass {
+  fill: var(--panel);
+  opacity: 0.85;
+  stroke: var(--ink);
+  stroke-width: 0.6;
+}
+.tool-drawing .matb {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+.tool-drawing .foam {
+  fill: var(--tape);
+  opacity: 0.55;
+  stroke: var(--ink);
+  stroke-width: 0.6;
+}
+.tool-drawing .btnl {
+  stroke: var(--steel);
+  stroke-linecap: round;
+  fill: none;
+}
+.tool-drawing .screw {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+  fill: none;
+}
+
+.tool-drawing.fig,
+.tool-drawing .fig {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px;
+  margin: 18px 0;
+  overflow-x: auto;
+}
+.tool-drawing.fig svg,
+.tool-drawing .fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 560px;
+}
+.tool-drawing.fig.small svg,
+.tool-drawing .fig.small svg {
+  min-width: 0;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.tool-drawing .cap {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 8px 2px 0;
+}

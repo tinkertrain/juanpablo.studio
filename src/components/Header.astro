@@ -1,12 +1,14 @@
 ---
 import { getEntry } from 'astro:content';
 import { SECTIONS, sectionUrl, sectionFromPath } from '../config/sections';
+import { TOOLS_URL, isToolsPath } from '../config/tools';
 
 const home = await getEntry('pages', 'index');
 const instagram = home?.data.instagram;
 
 // Marks the section we are in, including its category and detail pages.
 const current = sectionFromPath(Astro.url.pathname);
+const toolsCurrent = isToolsPath(Astro.url.pathname);
 ---
 <header class="site-head">
     <div class="site-head-container">
@@ -33,6 +35,9 @@ const current = sectionFromPath(Astro.url.pathname);
                         </li>
                     );
                 })}
+                <li class:list={[{ 'nav-current': toolsCurrent }]}>
+                    <a href={TOOLS_URL} aria-current={toolsCurrent ? 'page' : undefined}>Tools</a>
+                </li>
             </ul>
         </nav>
         <div class="site-head-center">
