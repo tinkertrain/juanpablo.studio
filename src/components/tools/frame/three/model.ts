@@ -4,6 +4,7 @@ import {
   Box3,
   BoxGeometry,
   BufferGeometry,
+  CanvasTexture,
   Color,
   CylinderGeometry,
   DataTexture,
@@ -191,14 +192,45 @@ export function createMaterials() {
     for (const material of [...stencils.flat(), ...caps.values()]) material.visible = cutting;
   };
 
+  let picture: CanvasTexture | null = null;
+  let artAspect = 1;
+  /** Crops the picture to the art's proportions, centred, so it fills the art without stretching. */
+  const fitPicture = () => {
+    if (!picture) return;
+    const { width, height } = picture.image as HTMLCanvasElement;
+    const ratio = width / height / artAspect;
+    picture.repeat.set(Math.min(1, 1 / ratio), Math.min(1, ratio));
+    picture.offset.set((1 - picture.repeat.x) / 2, (1 - picture.repeat.y) / 2);
+  };
+  const fitArt = (aspect: number) => {
+    artAspect = aspect;
+    fitPicture();
+  };
+  /** Shows image on the art in place of the sample painting, or the sample again when image is null. */
+  const usePicture = (image: HTMLCanvasElement | null, anisotropy = 1) => {
+    picture?.dispose();
+    picture = null;
+    if (image) {
+      picture = new CanvasTexture(image);
+      picture.colorSpace = SRGBColorSpace;
+      picture.anisotropy = anisotropy;
+      fitPicture();
+    }
+    m.painting.map = picture ?? painting;
+    m.painting.needsUpdate = true;
+  };
+
   return {
     ...m,
     stencils,
     capFor,
     colorize,
     cut,
+    fitArt,
+    usePicture,
     dispose() {
       painting.dispose();
+      picture?.dispose();
       for (const material of [...Object.values(m), ...stencils.flat(), ...caps.values()]) material.dispose();
     },
   };
@@ -299,6 +331,7 @@ export function fitDistance(points: Vector3[], direction: Vector3, tanX: number,
 /** The frame, its stack and its turn buttons from a plan, in mm, centred on the origin with the front facing +Z. */
 export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
   const i = plan.inputs;
+  m.fitArt(i.artW / i.artH);
   const slat = i.profile === 'slat';
   const W = plan.pieces.w.outer;
   const H = plan.pieces.h.outer;

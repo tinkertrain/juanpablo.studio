@@ -17,7 +17,16 @@
         <input type="checkbox" data-cut />
         <span>Cut away a corner</span>
       </label>
+      <div class="picture">
+        <label class="reset pick">
+          <input type="file" accept="image/*" data-picture />
+          <span data-pick-label>Use your own picture</span>
+        </label>
+        <button type="button" class="reset" data-sample hidden>Back to the sample painting</button>
+        <p class="hint error" data-picture-error role="alert" hidden>That file could not be opened as a picture.</p>
+      </div>
     </div>
+    <p class="hint">Your picture stays on this device. Nothing is uploaded or saved.</p>
     <p class="hint" data-order></p>
     <p class="hint">
       <span class="mouse">Drag to turn it, right-drag to move it, <span data-mod>Ctrl</span> + scroll or pinch to zoom.</span>
@@ -163,6 +172,31 @@
     align-items: center;
     gap: 0.8rem;
     flex-basis: 100%;
+  }
+  .picture {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    flex-basis: 100%;
+  }
+  .pick {
+    position: relative;
+    cursor: pointer;
+  }
+  .pick input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .pick:has(input:focus-visible) {
+    outline: 2px solid var(--color-hover);
+    outline-offset: 2px;
+  }
+  .hint.error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--error);
   }
   .cut input {
     accent-color: var(--color-hover);

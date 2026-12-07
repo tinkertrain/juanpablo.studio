@@ -87,6 +87,32 @@ describe('buildFrameModel', () => {
     materials.dispose();
   });
 
+  it('crops a chosen picture to the art, and goes back to the sample', () => {
+    const materials = createMaterials();
+    const sample = materials.painting.map;
+    const build = (artW: number, artH: number) => {
+      const result = computePlan({ ...DEFAULTS, artW, artH });
+      if (!result.ok) throw new Error('plan failed');
+      buildFrameModel(result.plan, materials).dispose();
+    };
+    build(300, 300);
+    materials.usePicture({ width: 400, height: 200 } as HTMLCanvasElement);
+    const picture = materials.painting.map!;
+    expect(picture).not.toBe(sample);
+    expect(picture.repeat.toArray()).toEqual([0.5, 1]);
+    expect(picture.offset.toArray()).toEqual([0.25, 0]);
+
+    build(300, 600);
+    expect(picture.repeat.toArray()).toEqual([0.25, 1]);
+    build(600, 150);
+    expect(picture.repeat.toArray()).toEqual([1, 0.5]);
+    expect(picture.offset.toArray()).toEqual([0, 0.25]);
+
+    materials.usePicture(null);
+    expect(materials.painting.map).toBe(sample);
+    materials.dispose();
+  });
+
   it('leaves out the glass layer when there is no glass', () => {
     const build = (glass: boolean) => {
       const result = computePlan({ ...DEFAULTS, mode: 'mat', glass });

@@ -86,6 +86,21 @@ function crosses(p: Point, q: Point, r: Point, s: Point): boolean {
   return turn(p, q, r) * turn(p, q, s) < 0 && turn(r, s, p) * turn(r, s, q) < 0;
 }
 
+/** Longest side, in pixels, a chosen picture is scaled down to before it becomes a texture. */
+const PICTURE_PX = 2048;
+
+/** Decodes an image file in the browser and scales it down to fit PICTURE_PX. */
+async function readPicture(file: File): Promise<HTMLCanvasElement> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, PICTURE_PX / Math.max(bitmap.width, bitmap.height));
+  const image = document.createElement('canvas');
+  image.width = Math.max(1, Math.round(bitmap.width * scale));
+  image.height = Math.max(1, Math.round(bitmap.height * scale));
+  image.getContext('2d')!.drawImage(bitmap, 0, 0, image.width, image.height);
+  bitmap.close();
+  return image;
+}
+
 function hasWebGL(): boolean {
   try {
     return !!document.createElement('canvas').getContext('webgl2');
@@ -104,6 +119,10 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
   const fallback = root.querySelector<HTMLElement>('[data-fallback]')!;
   const order = root.querySelector<HTMLElement>('[data-order]')!;
+  const pictureInput = root.querySelector<HTMLInputElement>('[data-picture]')!;
+  const pickLabel = root.querySelector<HTMLElement>('[data-pick-label]')!;
+  const sample = root.querySelector<HTMLButtonElement>('[data-sample]')!;
+  const pictureError = root.querySelector<HTMLElement>('[data-picture-error]')!;
 
   const show = (supported: boolean) => {
     for (const el of Array.from(root.children) as HTMLElement[]) el.hidden = supported === (el === fallback);
@@ -425,6 +444,31 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   );
   reset.addEventListener('click', () => fit(VIEW), { signal });
 
+  const showPicture = (image: HTMLCanvasElement | null) => {
+    materials.usePicture(image, renderer.capabilities.getMaxAnisotropy());
+    pickLabel.textContent = image ? 'Use another picture' : 'Use your own picture';
+    sample.hidden = !image;
+    requestDraw();
+  };
+  pictureInput.addEventListener(
+    'change',
+    async () => {
+      const file = pictureInput.files?.[0];
+      pictureInput.value = '';
+      if (!file) return;
+      try {
+        const image = await readPicture(file);
+        if (signal.aborted) return;
+        pictureError.hidden = true;
+        showPicture(image);
+      } catch {
+        pictureError.hidden = false;
+      }
+    },
+    { signal },
+  );
+  sample.addEventListener('click', () => showPicture(null), { signal });
+
   const sizes = new ResizeObserver(resize);
   sizes.observe(stage);
   const theme = new MutationObserver(() => {
@@ -456,6 +500,9 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
       canvas.remove();
       labelBox.replaceChildren();
       order.textContent = '';
+      pickLabel.textContent = 'Use your own picture';
+      sample.hidden = true;
+      pictureError.hidden = true;
     },
   };
 }
