@@ -19,11 +19,16 @@ export interface FrameViewer {
   dispose(): void;
 }
 
-const VIEW = new Vector3(1, 0.55, -0.85).normalize();
+/** From the front, to the right and a little above, so the art shows and the layers fan out to the right. */
+const VIEW = new Vector3(1, 0.6, 0.85).normalize();
 const FOV = 30;
 /** Distance in px from a layer's corner up to its label. */
 const LIFT = 10;
+/** A rebuild that changes the model's size by more than this fits the camera again. */
+const REFIT = 0.15;
 const NUDGE_MS = 1500;
+/** Waits for typing to settle, so "7" on the way to "70" does not refit the camera. */
+const REFIT_MS = 400;
 
 const VARS: Record<keyof Palette, string> = {
   wood: '--wood',
@@ -129,6 +134,8 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
 
   let model: FrameModel | null = null;
   let labels: HTMLElement[] = [];
+  let fitted = 0;
+  let refitTimer = 0;
   let frameRequest = 0;
   const amount = () => Number(slider.value);
 
@@ -173,18 +180,18 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     });
   }
 
-  function radius(m: FrameModel) {
-    return 0.5 * Math.hypot(m.size.x, m.size.y, m.size.z);
-  }
+  const distanceFor = (radius: number) => (0.95 * radius) / Math.sin(((FOV / 2) * Math.PI) / 180);
 
-  function homeView() {
+  /** Frames the whole model, at its full separation, from direction. */
+  function fit(direction: Vector3) {
     if (!model) return;
-    const distance = (1.05 * radius(model)) / Math.sin(((FOV / 2) * Math.PI) / 180);
-    controls.target0.set(0, 0, 0);
-    controls.position0.copy(VIEW).multiplyScalar(distance);
-    controls.zoom0 = 1;
-    controls.minDistance = radius(model) * 0.3;
-    controls.maxDistance = distance * 4;
+    fitted = model.radius;
+    const distance = distanceFor(fitted);
+    controls.minDistance = fitted * 0.2;
+    controls.maxDistance = distance * 3;
+    controls.target.set(0, 0, 0);
+    camera.position.copy(direction).normalize().multiplyScalar(distance);
+    controls.update();
   }
 
   function build(next: FramePlan) {
@@ -206,7 +213,16 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
       }),
     );
     labels = Array.from(labelBox.children) as HTMLElement[];
-    homeView();
+    clearTimeout(refitTimer);
+    if (!fitted) fit(VIEW);
+    else refitTimer = window.setTimeout(refit, REFIT_MS);
+  }
+
+  /** Fits a model that grew or shrank a lot, keeping the angle it is seen from. */
+  function refit() {
+    if (!model || Math.abs(model.radius / fitted - 1) <= REFIT) return;
+    fit(camera.position.clone().sub(controls.target));
+    requestDraw();
   }
 
   function resize() {
@@ -232,7 +248,6 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   }
 
   build(plan);
-  controls.reset();
   resize();
 
   controls.addEventListener('change', requestDraw);
@@ -280,7 +295,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     },
     { signal },
   );
-  reset.addEventListener('click', () => controls.reset(), { signal });
+  reset.addEventListener('click', () => fit(VIEW), { signal });
 
   const sizes = new ResizeObserver(resize);
   sizes.observe(stage);
@@ -298,6 +313,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     dispose() {
       cancelAnimationFrame(frameRequest);
       clearTimeout(nudgeTimer);
+      clearTimeout(refitTimer);
       delete nudgeBox.dataset.shown;
       events.abort();
       sizes.disconnect();

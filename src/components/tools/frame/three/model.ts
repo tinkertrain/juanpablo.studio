@@ -186,6 +186,8 @@ export interface FrameModel {
   size: Vector3;
   /** Moves each layer back by a growing gap: 0 is assembled, 1 fully apart. */
   explode(t: number): void;
+  /** Radius of a sphere around the model at its full separation. */
+  radius: number;
   description: string;
   dispose(): void;
 }
@@ -348,6 +350,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     root,
     layers,
     size: new Vector3(W, H, depth),
+    radius: 0.5 * Math.hypot(W, H, depth + spread),
     explode(t: number) {
       layers.forEach((layer, k) => (layer.object.position.z = -k * gap * t));
       root.position.z = depth / 2 + (spread * t) / 2;
