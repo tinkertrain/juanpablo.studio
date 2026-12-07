@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, TOUCH, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { FramePlan } from '../../../../utils/frame/plan';
 import { buildFrameModel, createMaterials, DEFAULT_PALETTE, type FrameModel, type Palette } from './model';
@@ -12,6 +12,7 @@ const VIEW = new Vector3(1, 0.55, -0.85).normalize();
 const FOV = 30;
 /** Distance in px from a layer's corner up to its label. */
 const LIFT = 10;
+const NUDGE_MS = 1500;
 
 const VARS: Record<keyof Palette, string> = {
   wood: '--wood',
@@ -57,6 +58,7 @@ function hasWebGL(): boolean {
 export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer | null {
   const stage = root.querySelector<HTMLElement>('[data-stage]')!;
   const labelBox = root.querySelector<HTMLElement>('[data-labels]')!;
+  const nudgeBox = root.querySelector<HTMLElement>('[data-nudge]')!;
   const slider = root.querySelector<HTMLInputElement>('[data-explode]')!;
   const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
   const fallback = root.querySelector<HTMLElement>('[data-fallback]')!;
@@ -96,10 +98,16 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   const colorize = () => materials.colorize(readPalette(root));
   colorize();
 
+  const mod = /^(Mac|iPhone|iPad)/.test(navigator.platform) ? '\u2318' : 'Ctrl';
+  for (const el of root.querySelectorAll('[data-mod]')) el.textContent = mod;
+
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
   controls.zoomToCursor = true;
+  controls.touches = { ONE: null, TWO: TOUCH.DOLLY_ROTATE };
+  // OrbitControls sets touch-action: none, which would trap a phone's scroll on the canvas.
+  canvas.style.touchAction = 'pan-y';
 
   let model: FrameModel | null = null;
   let labels: HTMLElement[] = [];
@@ -193,11 +201,59 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     requestDraw();
   }
 
+  const nudged = new Set<string>();
+  let nudgeTimer = 0;
+  /** Briefly overlays a gesture hint, once per kind, without stopping the scroll that caused it. */
+  function nudge(text: string) {
+    if (nudged.has(text)) return;
+    nudged.add(text);
+    nudgeBox.textContent = text;
+    nudgeBox.dataset.shown = '';
+    clearTimeout(nudgeTimer);
+    nudgeTimer = window.setTimeout(() => delete nudgeBox.dataset.shown, NUDGE_MS);
+  }
+
   build(plan);
   controls.reset();
   resize();
 
   controls.addEventListener('change', requestDraw);
+  // Captured on the stage so a plain wheel never reaches OrbitControls and the page scrolls instead.
+  stage.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey || event.metaKey) return;
+      event.stopPropagation();
+      nudge(`Use ${mod} + scroll to zoom`);
+    },
+    { capture: true, passive: true, signal },
+  );
+  let touching = 0;
+  let mostTouching = 0;
+  canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType !== 'touch') return;
+      touching++;
+      mostTouching = Math.max(mostTouching, touching);
+    },
+    { signal },
+  );
+  const lift = (event: PointerEvent) => {
+    if (event.pointerType !== 'touch' || !touching) return;
+    if (--touching) return;
+    if (mostTouching === 1) nudge('Use two fingers to move the frame');
+    mostTouching = 0;
+  };
+  canvas.addEventListener('pointerup', lift, { signal });
+  canvas.addEventListener('pointercancel', lift, { signal });
+  canvas.addEventListener(
+    'touchmove',
+    (event) => {
+      if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+    },
+    { passive: false, signal },
+  );
   slider.addEventListener(
     'input',
     () => {
@@ -223,6 +279,8 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     },
     dispose() {
       cancelAnimationFrame(frameRequest);
+      clearTimeout(nudgeTimer);
+      delete nudgeBox.dataset.shown;
       events.abort();
       sizes.disconnect();
       theme.disconnect();
