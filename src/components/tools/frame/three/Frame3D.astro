@@ -12,6 +12,10 @@
         <input type="range" min="0" max="1" step="0.01" value="0" data-explode />
       </label>
       <button type="button" class="reset" data-reset>Reset view</button>
+      <label class="cut">
+        <input type="checkbox" data-cut />
+        <span>Cut away a corner</span>
+      </label>
     </div>
     <p class="hint" data-order></p>
     <p class="hint">
@@ -152,6 +156,15 @@
     align-items: center;
     gap: 0.4rem 1.2rem;
     flex: 1 1 28rem;
+  }
+  .cut {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    flex-basis: 100%;
+  }
+  .cut input {
+    accent-color: var(--color-hover);
   }
   .explode input {
     flex: 1 1 16rem;

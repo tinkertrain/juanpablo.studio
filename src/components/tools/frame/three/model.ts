@@ -4,15 +4,18 @@ import {
   Color,
   CylinderGeometry,
   DataTexture,
+  DoubleSide,
   EdgesGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
+  FrontSide,
   Group,
   LineBasicMaterial,
   LineSegments,
   LinearFilter,
   Mesh,
   MeshStandardMaterial,
+  Plane,
   SRGBColorSpace,
   Shape,
   ShapeUtils,
@@ -84,9 +87,8 @@ function paintingTexture(): DataTexture {
 /** Shared materials, so a rebuild only swaps geometry and a theme change only recolours. */
 export function createMaterials() {
   const painting = paintingTexture();
-  const m = {
+  const solids = {
     wood: new MeshStandardMaterial({ roughness: 0.7 }),
-    glass: new MeshStandardMaterial({ transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }),
     board: new MeshStandardMaterial({ roughness: 0.95 }),
     mount: new MeshStandardMaterial({ roughness: 0.95 }),
     foam: new MeshStandardMaterial({ roughness: 0.9 }),
@@ -95,6 +97,18 @@ export function createMaterials() {
     paper: new MeshStandardMaterial({ roughness: 0.95 }),
     steel: new MeshStandardMaterial({ metalness: 0.8, roughness: 0.35 }),
     screw: new MeshStandardMaterial({ metalness: 0.8, roughness: 0.3 }),
+  };
+  for (const material of Object.values(solids)) {
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n\tif (!gl_FrontFacing) diffuseColor.rgb *= 0.55;',
+      );
+    };
+  }
+  const m = {
+    ...solids,
+    glass: new MeshStandardMaterial({ transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }),
     woodLine: new LineBasicMaterial({ transparent: true, opacity: 0.8 }),
     line: new LineBasicMaterial({ transparent: true, opacity: 0.45 }),
   };
@@ -112,9 +126,30 @@ export function createMaterials() {
     m.line.color.copy(p.muted);
   };
   colorize(DEFAULT_PALETTE);
+
+  const cutPlanes = [new Plane(new Vector3(-1, 0, 0)), new Plane(new Vector3(0, -1, 0))];
+  let cutting = false;
+  /** Removes the part of every layer beyond corner in x and y, or nothing when corner is null. */
+  const cut = (corner: Vector2 | null) => {
+    if (corner) {
+      cutPlanes[0].constant = corner.x;
+      cutPlanes[1].constant = corner.y;
+    }
+    if (!!corner === cutting) return;
+    cutting = !!corner;
+    for (const material of Object.values(m)) {
+      material.clippingPlanes = cutting ? cutPlanes : null;
+      material.clipIntersection = true;
+      material.needsUpdate = true;
+    }
+    // Back faces show through the cut; they are darkened in the shader so the cut reads as solid.
+    for (const material of Object.values(solids)) material.side = cutting ? DoubleSide : FrontSide;
+  };
+
   return {
     ...m,
     colorize,
+    cut,
     dispose() {
       painting.dispose();
       for (const material of Object.values(m)) material.dispose();
@@ -188,6 +223,8 @@ export interface FrameModel {
   explode(t: number): void;
   /** Radius of a sphere around the model at its full separation. */
   radius: number;
+  /** Where the corner cut starts: everything beyond it in both x and y is removed. */
+  corner: Vector2;
   description: string;
   dispose(): void;
 }
@@ -355,6 +392,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
   for (const layer of layers) root.add(layer.object);
   const gap = Math.max(20, 0.12 * Math.max(W, H), (0.6 * Math.max(W, H)) / (layers.length - 1));
   const spread = gap * (layers.length - 1);
+  const cutDepth = f + 0.25 * Math.min(cw, ch);
 
   const names = layers.slice(1, -1).map((l) => l.name);
   const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
@@ -368,6 +406,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     layers,
     size: new Vector3(W, H, depth),
     radius: 0.5 * Math.hypot(W, H, depth + spread),
+    corner: new Vector2(W / 2 - cutDepth, H / 2 - cutDepth),
     explode(t: number) {
       layers.forEach((layer, k) => (layer.object.position.z = -k * gap * t));
       root.position.z = depth / 2 + (spread * t) / 2;

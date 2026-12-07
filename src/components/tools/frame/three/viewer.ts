@@ -87,6 +87,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   const labelBox = root.querySelector<HTMLElement>('[data-labels]')!;
   const nudgeBox = root.querySelector<HTMLElement>('[data-nudge]')!;
   const slider = root.querySelector<HTMLInputElement>('[data-explode]')!;
+  const cutBox = root.querySelector<HTMLInputElement>('[data-cut]')!;
   const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
   const fallback = root.querySelector<HTMLElement>('[data-fallback]')!;
   const order = root.querySelector<HTMLElement>('[data-order]')!;
@@ -108,6 +109,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   const { signal } = events;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
+  renderer.localClippingEnabled = true;
   const canvas = renderer.domElement;
   canvas.setAttribute('role', 'img');
   stage.prepend(canvas);
@@ -175,6 +177,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     point.copy(world).project(camera);
     return { x: ((point.x + 1) / 2) * w, y: ((1 - point.y) / 2) * h, ahead: point.z < 1 };
   };
+  const cutAway = (p: Vector3) => !!model && cutBox.checked && p.x > model.corner.x + 0.5 && p.y > model.corner.y + 0.5;
 
   const ray = new Raycaster();
   let solids: Mesh[] = [];
@@ -184,7 +187,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     const distance = p.distanceTo(camera.position);
     ray.set(camera.position, p.clone().sub(camera.position).divideScalar(distance));
     ray.far = distance - 0.5;
-    return !ray.intersectObjects(solids, false).some((hit) => owner.get(hit.object as Mesh) !== k);
+    return !ray.intersectObjects(solids, false).some((hit) => owner.get(hit.object as Mesh) !== k && !cutAway(hit.point));
   }
 
   /** Stacks the labels in a column at the side the layers fan out to, each with a leader to its layer. */
@@ -208,6 +211,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
       const tiers = layer.anchors.map((tier) =>
         tier
           .map((a) => layer.object.localToWorld(a.clone()))
+          .filter((p) => !cutAway(p))
           .map((p) => ({ p, ...toScreen(p, w, h) }))
           .filter((e) => e.ahead && e.x >= 0 && e.x <= w && e.y >= 0 && e.y <= h)
           .sort((a, b) => side * (b.x - a.x)),
@@ -278,6 +282,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     const old = model;
     model = buildFrameModel(next, materials);
     model.explode(amount());
+    materials.cut(cutBox.checked ? model.corner : null);
     scene.add(model.root);
     if (old) {
       scene.remove(old.root);
@@ -386,6 +391,14 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     'input',
     () => {
       model?.explode(amount());
+      requestDraw();
+    },
+    { signal },
+  );
+  cutBox.addEventListener(
+    'change',
+    () => {
+      materials.cut(cutBox.checked && model ? model.corner : null);
       requestDraw();
     },
     { signal },

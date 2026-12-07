@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Mesh, MeshStandardMaterial } from 'three';
+import { Box3, DoubleSide, FrontSide, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { computePlan } from '../../../../utils/frame/plan';
 import { DEFAULTS, type FrameInputs } from '../../../../utils/frame/inputs';
 import { buildFrameModel, createMaterials } from './model';
@@ -42,6 +42,36 @@ describe('buildFrameModel', () => {
     const materials = createMaterials();
     const model = buildFrameModel(result.plan, materials);
     for (const layer of model.layers) expect(layer.anchors.flat().length).toBeGreaterThan(0);
+    model.dispose();
+    materials.dispose();
+  });
+
+  it('cuts away one corner through the frame and the stack', () => {
+    const result = computePlan({ ...DEFAULTS, mode: 'mat', profile: 'moulding' });
+    if (!result.ok) throw new Error('plan failed');
+    const plan = result.plan;
+    const materials = createMaterials();
+    const model = buildFrameModel(plan, materials);
+    const { corner } = model;
+    expect(corner.x).toBeLessThan(plan.pocket.w / 2);
+    expect(corner.y).toBeLessThan(plan.pocket.h / 2);
+    expect(corner.x).toBeGreaterThan(0);
+    expect(corner.y).toBeGreaterThan(0);
+
+    materials.cut(corner);
+    const planes = materials.wood.clippingPlanes!;
+    const removed = (p: Vector3) => planes.every((plane) => plane.distanceToPoint(p) < 0);
+    expect(removed(new Vector3(plan.pieces.w.outer / 2, plan.pieces.h.outer / 2, 0))).toBe(true);
+    expect(removed(new Vector3(0, 0, 0))).toBe(false);
+    expect(removed(new Vector3(plan.pieces.w.outer / 2, 0, 0))).toBe(false);
+    expect(materials.wood.clipIntersection).toBe(true);
+    expect(materials.wood.side).toBe(DoubleSide);
+    expect(materials.glass.clippingPlanes).toBe(planes);
+    expect(materials.line.clippingPlanes).toBe(planes);
+
+    materials.cut(null);
+    expect(materials.wood.clippingPlanes).toBeNull();
+    expect(materials.wood.side).toBe(FrontSide);
     model.dispose();
     materials.dispose();
   });
