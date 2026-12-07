@@ -1,4 +1,5 @@
 import {
+  Box3,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -223,10 +224,30 @@ export interface FrameModel {
   explode(t: number): void;
   /** Radius of a sphere around the model at its full separation. */
   radius: number;
+  /** Corners of every layer's box, assembled and fully apart, so every separation in between lies inside them. */
+  extent: Vector3[];
   /** Where the corner cut starts: everything beyond it in both x and y is removed. */
   corner: Vector2;
   description: string;
   dispose(): void;
+}
+
+/**
+ * Distance from the origin, along direction, for a camera looking at the origin with its up near +Y,
+ * at which every point lies within tanX across and tanY up or down of the view axis.
+ */
+export function fitDistance(points: Vector3[], direction: Vector3, tanX: number, tanY: number): number {
+  const back = direction.clone().normalize();
+  const right = new Vector3(0, 1, 0).cross(back);
+  if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
+  right.normalize();
+  const up = back.clone().cross(right);
+  let distance = 0;
+  for (const p of points) {
+    const near = p.dot(back);
+    distance = Math.max(distance, near + Math.abs(p.dot(right)) / tanX, near + Math.abs(p.dot(up)) / tanY);
+  }
+  return distance;
 }
 
 /** The frame, its stack and its turn buttons from a plan, in mm, centred on the origin with the front facing +Z. */
@@ -401,16 +422,33 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     `3D model of the frame, ${fl(W)} by ${fl(H)} outside, made of four mitred ${slat ? 'flat slats with sticks glued on the back' : 'rebated mouldings'}. ` +
     `Behind it sit the ${listed}, held by ${plan.buttons.total} turn buttons.`;
 
+  const explode = (t: number) => {
+    layers.forEach((layer, k) => (layer.object.position.z = -k * gap * t));
+    root.position.z = depth / 2 + (spread * t) / 2;
+  };
+  const extent: Vector3[] = [];
+  for (const t of [0, 1]) {
+    explode(t);
+    root.updateMatrixWorld(true);
+    for (const layer of layers) {
+      const { min, max } = new Box3().setFromObject(layer.object);
+      for (const x of [min.x, max.x]) {
+        for (const y of [min.y, max.y]) {
+          for (const z of [min.z, max.z]) extent.push(new Vector3(x, y, z));
+        }
+      }
+    }
+  }
+  explode(0);
+
   return {
     root,
     layers,
     size: new Vector3(W, H, depth),
     radius: 0.5 * Math.hypot(W, H, depth + spread),
+    extent,
     corner: new Vector2(W / 2 - cutDepth, H / 2 - cutDepth),
-    explode(t: number) {
-      layers.forEach((layer, k) => (layer.object.position.z = -k * gap * t));
-      root.position.z = depth / 2 + (spread * t) / 2;
-    },
+    explode,
     description,
     dispose() {
       const seen = new Set<BufferGeometry>();

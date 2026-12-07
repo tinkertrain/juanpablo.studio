@@ -14,7 +14,15 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { FramePlan } from '../../../../utils/frame/plan';
-import { buildFrameModel, createMaterials, DEFAULT_PALETTE, type FrameModel, type Layer, type Palette } from './model';
+import {
+  buildFrameModel,
+  createMaterials,
+  DEFAULT_PALETTE,
+  fitDistance,
+  type FrameModel,
+  type Layer,
+  type Palette,
+} from './model';
 
 export interface FrameViewer {
   update(plan: FramePlan): void;
@@ -31,6 +39,8 @@ const NUDGE_MS = 1500;
 const REFIT_MS = 400;
 const PAD = 6;
 const GAP = 3;
+/** Pixels kept clear between the fitted model and each edge of the stage. */
+const MARGIN = 12;
 const SVG = 'http://www.w3.org/2000/svg';
 
 const VARS: Record<keyof Palette, string> = {
@@ -64,6 +74,9 @@ function readPalette(el: HTMLElement): Palette {
   probe.remove();
   return palette;
 }
+
+/** Pixels the model moves away from a label column of this width, in a stage this wide. */
+const labelShift = (labelWidth: number, stageWidth: number) => Math.min((labelWidth + PAD) / 2, stageWidth * 0.15);
 
 type Point = { x: number; y: number };
 
@@ -261,16 +274,23 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
       tag.dot.setAttribute('cx', String(end.x));
       tag.dot.setAttribute('cy', String(end.y));
     });
-    return shown.length ? side * opacity * Math.min((width + PAD) / 2, w * 0.15) : 0;
+    return shown.length ? side * opacity * labelShift(width, w) : 0;
   }
 
-  const distanceFor = (radius: number) => (0.95 * radius) / Math.sin(((FOV / 2) * Math.PI) / 180);
-
-  /** Frames the whole model, at its full separation, from direction. */
+  /**
+   * Frames every layer at every separation from direction, clear of the edges.
+   * The label column can shift the model either way, so room for that shift is kept on both sides.
+   */
   function fit(direction: Vector3) {
     if (!model) return;
     fitted = model.radius;
-    const distance = distanceFor(fitted);
+    const w = stage.clientWidth || 4;
+    const h = stage.clientHeight || 3;
+    const labelWidth = Math.max(0, ...tags.map((tag) => tag.el.offsetWidth));
+    const tanY = Math.tan(((FOV / 2) * Math.PI) / 180);
+    const roomX = Math.max(0.3, 1 - (2 * (MARGIN + labelShift(labelWidth, w))) / w);
+    const roomY = Math.max(0.3, 1 - (2 * MARGIN) / h);
+    const distance = fitDistance(model.extent, direction, tanY * (w / h) * roomX, tanY * roomY);
     controls.minDistance = fitted * 0.2;
     controls.maxDistance = distance * 3;
     controls.target.set(0, 0, 0);
