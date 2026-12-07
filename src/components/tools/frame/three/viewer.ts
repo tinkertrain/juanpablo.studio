@@ -111,7 +111,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   let renderer: WebGLRenderer;
   try {
     if (!hasWebGL()) throw new Error('No WebGL');
-    renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: true });
   } catch {
     show(false);
     return null;
@@ -327,7 +327,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     owner.clear();
     model.layers.forEach((layer, k) =>
       layer.object.traverse((o) => {
-        if (!(o instanceof Mesh) || o.material === materials.glass) return;
+        if (!(o instanceof Mesh) || o.material === materials.glass || o.userData.cap) return;
         solids.push(o);
         owner.set(o, k);
       }),

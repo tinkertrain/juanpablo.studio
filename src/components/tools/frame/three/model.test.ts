@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, DoubleSide, FrontSide, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three';
 import { computePlan } from '../../../../utils/frame/plan';
 import { DEFAULTS, type FrameInputs } from '../../../../utils/frame/inputs';
 import { buildFrameModel, createMaterials, fitDistance } from './model';
@@ -66,13 +66,23 @@ describe('buildFrameModel', () => {
     expect(removed(new Vector3(0, 0, 0))).toBe(false);
     expect(removed(new Vector3(plan.pieces.w.outer / 2, 0, 0))).toBe(false);
     expect(materials.wood.clipIntersection).toBe(true);
-    expect(materials.wood.side).toBe(DoubleSide);
     expect(materials.glass.clippingPlanes).toBe(planes);
     expect(materials.line.clippingPlanes).toBe(planes);
 
+    const caps: Mesh[] = [];
+    model.root.traverse((o) => {
+      if (o instanceof Mesh && o.userData.cap && o.parent === model.root) caps.push(o);
+    });
+    expect(caps.length).toBeGreaterThan(0);
+    expect(caps.length % 2).toBe(0);
+    expect(caps.every((cap) => (cap.material as MeshStandardMaterial).visible)).toBe(true);
+    expect(new Set(caps.map((cap) => cap.renderOrder)).size).toBe(caps.length);
+    expect(materials.stencils.flat().every((s) => s.visible)).toBe(true);
+
     materials.cut(null);
     expect(materials.wood.clippingPlanes).toBeNull();
-    expect(materials.wood.side).toBe(FrontSide);
+    expect(caps.some((cap) => (cap.material as MeshStandardMaterial).visible)).toBe(false);
+    expect(materials.stencils.flat().some((s) => s.visible)).toBe(false);
     model.dispose();
     materials.dispose();
   });

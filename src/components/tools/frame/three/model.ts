@@ -1,22 +1,29 @@
 import {
+  AlwaysStencilFunc,
+  BackSide,
   Box3,
   BoxGeometry,
   BufferGeometry,
   Color,
   CylinderGeometry,
   DataTexture,
-  DoubleSide,
+  DecrementWrapStencilOp,
   EdgesGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
   FrontSide,
   Group,
+  IncrementWrapStencilOp,
   LineBasicMaterial,
   LineSegments,
   LinearFilter,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
+  NotEqualStencilFunc,
   Plane,
+  PlaneGeometry,
+  ReplaceStencilOp,
   SRGBColorSpace,
   Shape,
   ShapeUtils,
@@ -24,6 +31,8 @@ import {
   Vector3,
   type Material,
   type Object3D,
+  type Side,
+  type StencilOp,
 } from 'three';
 import type { FramePlan } from '../../../../utils/frame/plan';
 import { formatLength } from '../../../../utils/frame/units';
@@ -99,20 +108,57 @@ export function createMaterials() {
     steel: new MeshStandardMaterial({ metalness: 0.8, roughness: 0.35 }),
     screw: new MeshStandardMaterial({ metalness: 0.8, roughness: 0.3 }),
   };
-  for (const material of Object.values(solids)) {
-    material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        '#include <color_fragment>\n\tif (!gl_FrontFacing) diffuseColor.rgb *= 0.55;',
-      );
-    };
-  }
   const m = {
     ...solids,
     glass: new MeshStandardMaterial({ transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }),
     woodLine: new LineBasicMaterial({ transparent: true, opacity: 0.8 }),
     line: new LineBasicMaterial({ transparent: true, opacity: 0.45 }),
   };
+  const cutPlanes = [new Plane(new Vector3(-1, 0, 0)), new Plane(new Vector3(0, -1, 0))];
+  let cutting = false;
+
+  const stencilPass = (plane: Plane, side: Side, op: StencilOp) =>
+    new MeshBasicMaterial({
+      side,
+      colorWrite: false,
+      depthWrite: false,
+      depthTest: false,
+      stencilWrite: true,
+      stencilFunc: AlwaysStencilFunc,
+      stencilFail: op,
+      stencilZFail: op,
+      stencilZPass: op,
+      clippingPlanes: [plane],
+      visible: false,
+    });
+  /** Per cut plane, the passes that mark where the plane runs through a solid. */
+  const stencils = cutPlanes.map((plane) => [
+    stencilPass(plane, BackSide, IncrementWrapStencilOp),
+    stencilPass(plane, FrontSide, DecrementWrapStencilOp),
+  ]);
+  const caps = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+  const capColor = (source: MeshStandardMaterial, cap: MeshStandardMaterial) => cap.color.copy(source.color).multiplyScalar(0.85);
+  /** The flat face drawn where the cut runs through a solid made of source. */
+  const capFor = (source: MeshStandardMaterial) => {
+    let cap = caps.get(source);
+    if (!cap) {
+      cap = new MeshStandardMaterial({
+        roughness: source.roughness,
+        metalness: source.metalness,
+        stencilWrite: true,
+        stencilRef: 0,
+        stencilFunc: NotEqualStencilFunc,
+        stencilFail: ReplaceStencilOp,
+        stencilZFail: ReplaceStencilOp,
+        stencilZPass: ReplaceStencilOp,
+        visible: cutting,
+      });
+      capColor(source, cap);
+      caps.set(source, cap);
+    }
+    return cap;
+  };
+
   const colorize = (p: Palette) => {
     m.wood.color.copy(p.wood);
     m.glass.color.copy(p.panel).lerp(new Color('#ffffff'), 0.5);
@@ -125,11 +171,10 @@ export function createMaterials() {
     m.screw.color.copy(p.steel).lerp(p.ink, 0.4);
     m.woodLine.color.copy(p.woodEdge);
     m.line.color.copy(p.muted);
+    for (const [source, cap] of caps) capColor(source, cap);
   };
   colorize(DEFAULT_PALETTE);
 
-  const cutPlanes = [new Plane(new Vector3(-1, 0, 0)), new Plane(new Vector3(0, -1, 0))];
-  let cutting = false;
   /** Removes the part of every layer beyond corner in x and y, or nothing when corner is null. */
   const cut = (corner: Vector2 | null) => {
     if (corner) {
@@ -143,17 +188,18 @@ export function createMaterials() {
       material.clipIntersection = true;
       material.needsUpdate = true;
     }
-    // Back faces show through the cut; they are darkened in the shader so the cut reads as solid.
-    for (const material of Object.values(solids)) material.side = cutting ? DoubleSide : FrontSide;
+    for (const material of [...stencils.flat(), ...caps.values()]) material.visible = cutting;
   };
 
   return {
     ...m,
+    stencils,
+    capFor,
     colorize,
     cut,
     dispose() {
       painting.dispose();
-      for (const material of Object.values(m)) material.dispose();
+      for (const material of [...Object.values(m), ...stencils.flat(), ...caps.values()]) material.dispose();
     },
   };
 }
@@ -443,13 +489,47 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
   }
   explode(0);
 
+  const corner = new Vector2(W / 2 - cutDepth, H / 2 - cutDepth);
+  const span = 4 * (Math.max(W, H) + depth + spread);
+  const capFaces = [
+    new PlaneGeometry(span, span).rotateY(Math.PI / 2).translate(corner.x, corner.y + span / 2, 0),
+    new PlaneGeometry(span, span).rotateX(-Math.PI / 2).translate(corner.x + span / 2, corner.y, 0),
+  ];
+  const cutThrough: Mesh[] = [];
+  for (const layer of layers) {
+    layer.object.traverse((o) => {
+      if (!(o instanceof Mesh) || o.material === m.glass) return;
+      const { max } = new Box3().setFromObject(o);
+      if (max.x > corner.x && max.y > corner.y) cutThrough.push(o);
+    });
+  }
+  // Each solid gets its own stencil passes and caps in turn, so one solid's cut cannot fill another's.
+  cutThrough.forEach((mesh, k) => {
+    const source = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as MeshStandardMaterial;
+    capFaces.forEach((face, p) => {
+      const order = 1 + 4 * k + 2 * p;
+      for (const material of m.stencils[p]) {
+        const pass = new Mesh(mesh.geometry, material);
+        pass.renderOrder = order;
+        pass.userData.cap = true;
+        mesh.add(pass);
+      }
+      const cap = new Mesh(face, m.capFor(source));
+      cap.renderOrder = order + 1;
+      cap.frustumCulled = false;
+      cap.userData.cap = true;
+      cap.onAfterRender = (renderer) => renderer.clearStencil();
+      root.add(cap);
+    });
+  });
+
   return {
     root,
     layers,
     size: new Vector3(W, H, depth),
     radius: 0.5 * Math.hypot(W, H, depth + spread),
     extent,
-    corner: new Vector2(W / 2 - cutDepth, H / 2 - cutDepth),
+    corner,
     explode,
     description,
     dispose() {
