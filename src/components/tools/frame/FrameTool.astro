@@ -102,6 +102,10 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
           <Field name="borderSide" />
           <Field name="borderBottom" />
         </div>
+        <div class="toggle">
+          <label><input type="checkbox" name="glass" checked aria-describedby="frame-glass-hint" /> Glass or acrylic</label>
+          <span class="toggle-hint" id="frame-glass-hint">{HINTS.glass}</span>
+        </div>
         <div class="fields">
           <Field name="glassT" />
           <Field name="matT" />

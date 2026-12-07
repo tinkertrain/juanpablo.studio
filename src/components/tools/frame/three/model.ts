@@ -316,7 +316,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
 
   if (i.mode === 'mat' && plan.mat) {
     const { window: win, borders } = plan.mat;
-    sheet('glass', i.glassT, m.glass);
+    if (i.glass) sheet('glass', i.glassT, m.glass);
 
     const shape = new Shape()
       .moveTo(-cw / 2, -ch / 2)

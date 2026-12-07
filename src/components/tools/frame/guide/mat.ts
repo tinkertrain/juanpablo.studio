@@ -1,6 +1,6 @@
 import type { FramePlan } from '../../../../utils/frame/plan';
 import { matBackSVG, matFrontSVG } from '../svg/mat';
-import { fig, units } from './summary';
+import { fig, hasGlass, units } from './summary';
 
 const step = (title: string, body: string) => `<li><h3>${title}</h3>${body}</li>`;
 
@@ -20,7 +20,9 @@ export function renderMatSection(plan: FramePlan): string {
     `<p>The frame covers ${ft(plan.cover)} of each border. That leaves ${shows(visible.top)} showing at the top, ${shows(visible.side)} at the sides and ${shows(visible.bottom)} at the bottom.</p>`,
   );
   if (standard) {
-    o.push(`<p>The board is grown to a standard size, so glass and boards can be bought ready cut. The extra goes evenly into the borders.</p>`);
+    o.push(
+      `<p>The board is grown to a standard size, so ${hasGlass(plan) ? 'glass and boards' : 'boards'} can be bought ready cut. The extra goes evenly into the borders.</p>`,
+    );
   } else if (i.snap) {
     o.push(`<p>No standard size fits this passepartout, so the size above is not snapped.</p>`);
   }

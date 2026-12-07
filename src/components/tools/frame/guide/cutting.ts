@@ -3,7 +3,7 @@ import type { PlacedPiece, StockPlan } from '../../../../utils/frame/packing';
 import { TOOLS_URL } from '../../../../config/tools';
 import { USEFUL_LEFTOVER, cutSVG, mitreBoxSVG, sawSVG, stockLayoutSVG, trimSVG } from '../svg/cutting';
 import { foldSVG, frontSVG, pieceSVG, pinSVG } from '../svg/frame';
-import { fig, isSlat, isSquare, noun, plural, stockName, stockTitle, units } from './summary';
+import { fig, hasGlass, isSlat, isSquare, noun, plural, stockName, stockTitle, units } from './summary';
 
 const JIG_URL = `${TOOLS_URL}/mitre-sanding-jig`;
 
@@ -77,8 +77,8 @@ function needList(plan: FramePlan): string {
     `A ${ft(plan.buttons.pilot)} drill bit for the turn button screws`,
   );
   if (plan.mat) {
+    if (hasGlass(plan)) items.push(`Glass, ${size}, ${ft(i.glassT)} thick`);
     items.push(
-      `Glass, ${size}, ${ft(i.glassT)} thick`,
       `Mat board for the passepartout, ${ft(i.matT)} thick, at least ${size}`,
       `Mounting board, ${ft(i.mountT)} thick, ${size}`,
       `Backing board, such as foam board, ${ft(i.backingT)} thick, ${size}`,
@@ -213,7 +213,7 @@ export function renderSteps(plan: FramePlan): string {
 
   o.push(
     plan.mat
-      ? `<li><h3>Measure the art and the passepartout</h3><p>This guide is set for art of ${art} and a passepartout of ${size}. Cut and measure the passepartout before you cut the frame. The glass, mounting board and backing must be exactly the same size. If anything is a few millimetres different, change the numbers at the top and everything here updates.</p></li>`
+      ? `<li><h3>Measure the art and the passepartout</h3><p>This guide is set for art of ${art} and a passepartout of ${size}. Cut and measure the passepartout before you cut the frame. The ${hasGlass(plan) ? 'glass, mounting board' : 'mounting board'} and backing must be exactly the same size. If anything is a few millimetres different, change the numbers at the top and everything here updates.</p></li>`
       : `<li><h3>Measure the painting</h3><p>This guide is set for ${size}. Measure the panel itself, not the size it was sold as. If it is a few millimetres different, change the numbers at the top and everything here updates.</p></li>`,
   );
 

@@ -42,6 +42,15 @@ describe('frame inputs', () => {
     expect(fromQuery(new URLSearchParams('snap=true')).snap).toBe(false);
   });
 
+  it('round-trips the glass option as 1 or 0, written only when off', () => {
+    expect(DEFAULTS.glass).toBe(true);
+    const i = { ...DEFAULTS, mode: 'mat' as const, glass: false };
+    expect(toQuery(i)).toBe('unit=cm&mode=mat&glass=0');
+    expect(fromQuery(new URLSearchParams(toQuery(i)))).toEqual(i);
+    expect(fromQuery(new URLSearchParams('glass=1')).glass).toBe(true);
+    expect(fromQuery(new URLSearchParams('glass=no')).glass).toBe(true);
+  });
+
   it('serializes in interface order with one decimal and no trailing .0', () => {
     const i = { ...DEFAULTS, kerf: 2.25, artW: 400, mode: 'mat' as const, snap: true };
     expect(toQuery(i)).toBe('unit=cm&mode=mat&snap=1&artW=400&kerf=2.3');
@@ -65,6 +74,11 @@ describe('frame inputs', () => {
     const manual = applicableFields({ ...DEFAULTS, mode: 'mat', borderMode: 'manual' });
     expect(manual).toEqual(expect.arrayContaining(['borderTop', 'borderSide', 'borderBottom']));
     expect(applicableFields({ ...DEFAULTS, borderMode: 'manual' })).not.toContain('borderTop');
+
+    const noGlass = applicableFields({ ...DEFAULTS, mode: 'mat', glass: false });
+    expect(noGlass).not.toContain('glassT');
+    expect(noGlass).toEqual(expect.arrayContaining(['matT', 'mountT', 'backingT']));
+    expect(applicableFields({ ...DEFAULTS, glass: false })).toEqual(panel);
   });
 
   it('has a one-line hint for every field, and the lip label and hint follow the profile', () => {
@@ -75,6 +89,7 @@ describe('frame inputs', () => {
       }
     }
     expect(hintFor('bottomWeight', 'slat')).toContain('bottom border');
+    expect(hintFor('glass', 'slat')).toBe('Untick it for a varnished painting that needs no glass in front.');
     expect(labelFor('lip', 'slat')).toBe('Overlap on the art');
     expect(labelFor('lip', 'moulding')).toBe('Rebate width');
     expect(hintFor('lip', 'slat')).not.toBe(hintFor('lip', 'moulding'));

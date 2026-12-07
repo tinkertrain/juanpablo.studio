@@ -78,7 +78,8 @@ export function stackCheck(i: FrameInputs): {
   filler: number;
   message: Message;
 } {
-  const total = i.mode === 'mat' ? i.glassT + i.matT + i.mountT + i.backingT : i.panelT + i.fillerT;
+  const glass = i.mode === 'mat' && i.glass ? i.glassT : 0;
+  const total = i.mode === 'mat' ? glass + i.matT + i.mountT + i.backingT : i.panelT + i.fillerT;
   const slat = i.profile === 'slat';
   const pocket = slat ? i.stickT : i.rebateD;
   const diff = total - pocket;
@@ -93,7 +94,9 @@ export function stackCheck(i: FrameInputs): {
       i.mode === 'mat'
         ? i.backingT > 3
           ? 'Switch to thinner foam board.'
-          : 'Use thinner boards or glass.'
+          : i.glass
+            ? 'Use thinner boards or glass.'
+            : 'Use thinner boards.'
         : i.fillerT > 0
           ? 'Use a thinner filler or none.'
           : slat

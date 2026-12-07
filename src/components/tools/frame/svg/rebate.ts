@@ -10,8 +10,9 @@ type Layer = { cls: string; name: string; key: NumericKey; t: number };
 function stackLayers(plan: FramePlan): Layer[] {
   const i = plan.inputs;
   if (i.mode === 'mat') {
+    const glass: Layer[] = i.glass ? [{ cls: 'glass', name: 'glass', key: 'glassT', t: i.glassT }] : [];
     return [
-      { cls: 'glass', name: 'glass', key: 'glassT', t: i.glassT },
+      ...glass,
       { cls: 'matb', name: 'passepartout', key: 'matT', t: i.matT },
       { cls: 'matb', name: 'mounting board', key: 'mountT', t: i.mountT },
       { cls: 'foam', name: 'backing', key: 'backingT', t: i.backingT },

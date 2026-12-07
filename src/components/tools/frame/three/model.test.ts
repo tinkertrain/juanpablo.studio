@@ -10,6 +10,7 @@ const cases: Array<Partial<FrameInputs>> = [
   { profile: 'moulding', mode: 'panel' },
   { profile: 'slat', mode: 'mat' },
   { profile: 'moulding', mode: 'mat', artW: 600, artH: 400 },
+  { profile: 'slat', mode: 'mat', glass: false },
 ];
 
 describe('buildFrameModel', () => {
@@ -74,6 +75,29 @@ describe('buildFrameModel', () => {
     expect(materials.wood.side).toBe(FrontSide);
     model.dispose();
     materials.dispose();
+  });
+
+  it('leaves out the glass layer when there is no glass', () => {
+    const build = (glass: boolean) => {
+      const result = computePlan({ ...DEFAULTS, mode: 'mat', glass });
+      if (!result.ok) throw new Error('plan failed');
+      const materials = createMaterials();
+      const model = buildFrameModel(result.plan, materials);
+      let glassMeshes = 0;
+      model.root.traverse((o) => {
+        if (o instanceof Mesh && o.material === materials.glass) glassMeshes++;
+      });
+      const out = { names: model.layers.map((l) => l.name), glassMeshes, description: model.description };
+      model.dispose();
+      materials.dispose();
+      return out;
+    };
+    expect(build(true).names).toContain('glass');
+    expect(build(true).glassMeshes).toBe(1);
+    const noGlass = build(false);
+    expect(noGlass.names).toEqual(['frame and sticks', 'passepartout', 'art', 'mounting board', 'backing', 'turn buttons']);
+    expect(noGlass.glassMeshes).toBe(0);
+    expect(noGlass.description).not.toMatch(/glass/i);
   });
 
   it('makes the steel metallic and the wood soft', () => {

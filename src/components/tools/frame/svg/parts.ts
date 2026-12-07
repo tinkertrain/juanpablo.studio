@@ -35,7 +35,8 @@ export function partsSectionSVG(plan: FramePlan): string {
   const i = plan.inputs;
   const slat = i.profile === 'slat';
   const noFiller = i.mode === 'panel' && i.fillerT <= 0;
-  const keys: NumericKey[] = i.mode === 'mat' ? ['glassT', 'matT', 'mountT', 'backingT'] : ['panelT', 'fillerT'];
+  const boards: NumericKey[] = ['matT', 'mountT', 'backingT'];
+  const keys: NumericKey[] = i.mode === 'panel' ? ['panelT', 'fillerT'] : i.glass ? ['glassT', ...boards] : boards;
   const nameOf = (key: NumericKey) => `${layerName(plan, key)}${key === 'fillerT' && noFiller ? ' (none)' : ''}`;
   const left = 12 + Math.max(...keys.map((key) => textWidth(nameOf(key), 't')));
   const g = sectionGeom(plan, { left, xi: left + 44, maxFace: 160, maxDepth: 180, rows: keys.length });

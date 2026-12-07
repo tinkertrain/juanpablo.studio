@@ -54,6 +54,18 @@ describe('stackCheck', () => {
     expect(stackCheck({ ...DEFAULTS, mode: 'mat', profile: 'moulding', rebateD: 15 }).outcome).toBe('low');
   });
 
+  it('leaves the glass out of a passepartout stack without it', () => {
+    const noGlass = stackCheck({ ...DEFAULTS, mode: 'mat', glass: false });
+    expect(noGlass.total).toBeCloseTo(7.8, 5);
+    expect(noGlass.outcome).toBe('low');
+    expect(noGlass.message.text).toContain('The stack is 7.8 mm');
+    expect(noGlass.message.text).toContain('Add a spacer behind the foam');
+    const proud = stackCheck({ ...DEFAULTS, mode: 'mat', glass: false, backingT: 2, mountT: 9 });
+    expect(proud.outcome).toBe('proud');
+    expect(proud.message.text).not.toMatch(/glass/i);
+    expect(stackCheck({ ...DEFAULTS, glass: false })).toEqual(stackCheck(DEFAULTS));
+  });
+
   it('suggests a fix for a proud panel that fits its setup', () => {
     const fix = (over: Partial<typeof DEFAULTS>) => stackCheck({ ...DEFAULTS, panelT: 12, ...over }).message.text;
     expect(fix({ fillerT: 2 })).toContain('Use a thinner filler or none.');

@@ -26,7 +26,7 @@ import { frame3D } from './three/lazy';
 type Choice = 'unit' | 'mode' | 'profile' | 'borderMode' | 'standardSizes';
 
 const CHOICES: readonly Choice[] = ['unit', 'mode', 'profile', 'borderMode', 'standardSizes'];
-const TOGGLES: readonly Toggle[] = ['bottomWeight', 'snap'];
+const TOGGLES: readonly Toggle[] = ['bottomWeight', 'snap', 'glass'];
 
 const SECTIONS: ReadonlyArray<[string, (plan: FramePlan) => string]> = [
   ['summary', renderSummary],
@@ -160,7 +160,8 @@ export function initFrameTool(root: HTMLElement): () => void {
       const format = FIELDS[key].kind === 'length' ? formatLength : formatThin;
       return `${labelFor(key, state.profile)} ${format(state[key], state.unit)}`;
     });
-    printLine.textContent = `${NAMES[state.mode]}, ${NAMES[state.profile]}. ${values.join(', ')}.`;
+    const noGlass = state.mode === 'mat' && !state.glass ? ' without glass' : '';
+    printLine.textContent = `${NAMES[state.mode]}${noGlass}, ${NAMES[state.profile]}. ${values.join(', ')}.`;
   }
 
   function showMessages() {
