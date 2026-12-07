@@ -7,6 +7,7 @@ import { renderMatSection } from './guide/mat';
 import { renderLayouts, renderSteps } from './guide/cutting';
 import { renderRebate } from './guide/rebate';
 import { renderParts } from './guide/parts';
+import Frame3D from './three/Frame3D.astro';
 import { renderAssembly, renderLeftovers, renderWhatIUse } from './guide/finish';
 
 const result = computePlan(DEFAULTS);
@@ -124,6 +125,7 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
   <figure class="parts tool-drawing" data-parts hidden={!plan}>
     <figcaption class="parts-title">Parts of the frame</figcaption>
     <div class="parts-figs" data-parts-figs set:html={html(renderParts)} />
+    <Frame3D />
   </figure>
 
   <p class="frame-print" data-print></p>

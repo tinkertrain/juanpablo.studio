@@ -21,6 +21,7 @@ import { renderLayouts, renderSteps } from './guide/cutting';
 import { renderRebate } from './guide/rebate';
 import { renderAssembly, renderLeftovers } from './guide/finish';
 import { renderParts } from './guide/parts';
+import { frame3D } from './three/lazy';
 
 type Choice = 'unit' | 'mode' | 'profile' | 'borderMode' | 'standardSizes';
 
@@ -105,6 +106,7 @@ export function initFrameTool(root: HTMLElement): () => void {
     render,
   }));
   let result = computePlan(state);
+  const view3d = frame3D(root, () => (result.ok ? result.plan : null));
 
   const isShown = (el: Element) => !el.closest('[hidden]');
   const unparsedShown = () => inputs.filter((input) => unparsed.has(keyOf(input)) && isShown(input)).map(keyOf);
@@ -204,6 +206,7 @@ export function initFrameTool(root: HTMLElement): () => void {
     if (result.ok) {
       partsFigs.innerHTML = renderParts(result.plan);
       partsDrawn = true;
+      view3d.update(result.plan);
     }
     showOutput();
     if (result.ok) {
@@ -317,5 +320,6 @@ export function initFrameTool(root: HTMLElement): () => void {
   return () => {
     flush();
     controller.abort();
+    view3d.dispose();
   };
 }
