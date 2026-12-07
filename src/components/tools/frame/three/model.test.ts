@@ -36,6 +36,16 @@ describe('buildFrameModel', () => {
     materials.dispose();
   });
 
+  it('gives every layer a label anchor', () => {
+    const result = computePlan({ ...DEFAULTS, mode: 'mat' });
+    if (!result.ok) throw new Error('plan failed');
+    const materials = createMaterials();
+    const model = buildFrameModel(result.plan, materials);
+    for (const layer of model.layers) expect(layer.anchors.flat().length).toBeGreaterThan(0);
+    model.dispose();
+    materials.dispose();
+  });
+
   it('makes the steel metallic and the wood soft', () => {
     const materials = createMaterials();
     expect(materials.steel).toBeInstanceOf(MeshStandardMaterial);

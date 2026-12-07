@@ -63,6 +63,7 @@
     border-radius: 6px;
     background: var(--surface);
     overflow: hidden;
+    container-type: inline-size;
   }
   .stage :global(canvas) {
     display: block;
@@ -77,27 +78,41 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
+    opacity: 0;
+  }
+  .labels :global(svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .labels :global(line) {
+    stroke: var(--muted);
+    stroke-width: 1;
+  }
+  .labels :global(circle) {
+    fill: var(--ink);
   }
   .labels :global(span) {
     position: absolute;
     top: 0;
     left: 0;
     padding: 0 0.6rem;
-    border-left: 1px solid var(--muted);
-    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
     color: var(--ink);
     font-size: 1.25rem;
     line-height: 1.6;
     white-space: nowrap;
-    opacity: 0;
   }
-  .labels :global(span)::after {
-    content: '';
-    position: absolute;
-    left: -1px;
-    top: 100%;
-    height: var(--lift, 0);
-    border-left: 1px solid var(--muted);
+  @container (max-width: 40rem) {
+    .labels :global(span) {
+      padding: 0 0.4rem;
+      font-size: 1.1rem;
+      line-height: 1.5;
+    }
   }
   .nudge {
     position: absolute;

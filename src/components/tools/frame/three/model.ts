@@ -175,8 +175,8 @@ function mitredPiece(a: number, b: number, profile: Point[], angle: number): { m
 export interface Layer {
   name: string;
   object: Group;
-  /** Where the layer's label points, in the layer's own coordinates. */
-  anchor: Vector3;
+  /** Points on the layer's edges a label may point at, in the layer's own coordinates, in tiers by preference. */
+  anchors: Vector3[][];
 }
 
 export interface FrameModel {
@@ -202,10 +202,27 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
   const rest = slat ? i.woodT : Math.max(1, i.woodT - i.rebateD);
   const layers: Layer[] = [];
 
-  const addLayer = (name: string, w: number, h: number, zMid: number) => {
+  const midpoints = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  const corners = [
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ];
+  /** Edge midpoints first, then points on a solid face for a layer seen through a window, then corners. */
+  const edgePoints = (w: number, h: number, z: number, { cy = 0, solid = true } = {}) => {
+    const at = (points: number[][], k: number) => points.map(([sx, sy]) => new Vector3(sx * w * k, cy + sy * h * k, z));
+    return solid ? [at(midpoints, 1 / 2), at(midpoints, 1 / 4), at(corners, 1 / 2)] : [at(midpoints, 1 / 2), at(corners, 1 / 2)];
+  };
+  const addLayer = (name: string, anchors: Vector3[][]) => {
     const object = new Group();
     object.name = name;
-    layers.push({ name, object, anchor: new Vector3(w / 2, h / 2, zMid) });
+    layers.push({ name, object, anchors });
     return object;
   };
   const outline = (mesh: Mesh, material: LineBasicMaterial) => {
@@ -218,7 +235,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     return outline(mesh, line);
   };
 
-  const frame = addLayer(slat ? 'frame and sticks' : 'frame', W, H, -i.woodT / 2);
+  const frame = addLayer(slat ? 'frame and sticks' : 'frame', edgePoints(W, H, -i.woodT / 2, { solid: false }));
   const profile: Point[] = slat
     ? [[0, 0], [f, 0], [f, -i.woodT], [0, -i.woodT]]
     : [[0, 0], [f, 0], [f, -rest], [f - i.lip, -rest], [f - i.lip, -i.woodT], [0, -i.woodT]];
@@ -254,7 +271,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
   const { w: cw, h: ch } = plan.closes;
   let z = -rest;
   const sheet = (name: string, t: number, material: Material | Material[]) => {
-    const layer = addLayer(name, cw, ch, z - t / 2);
+    const layer = addLayer(name, edgePoints(cw, ch, z - t / 2));
     layer.add(box(cw, ch, t, z, material));
     z -= t;
     return layer;
@@ -276,12 +293,11 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     const matGeom = new ExtrudeGeometry(shape, { depth: i.matT, bevelEnabled: false });
     const mat = new Mesh(matGeom, m.board);
     mat.position.z = z - i.matT;
-    addLayer('passepartout', cw, ch, z - i.matT / 2).add(outline(mat, m.line));
+    addLayer('passepartout', edgePoints(cw, ch, z - i.matT / 2, { solid: false })).add(outline(mat, m.line));
     z -= i.matT;
 
     const cy = (y0 + y1) / 2;
-    const artLayer = addLayer('art', i.artW, i.artH, z + ART_T / 2);
-    layers[layers.length - 1].anchor.y += cy;
+    const artLayer = addLayer('art', edgePoints(i.artW, i.artH, z + ART_T / 2, { cy }));
     artLayer.add(box(i.artW, i.artH, ART_T, z + ART_T, [m.paper, m.paper, m.paper, m.paper, m.painting, m.paper], 0, cy));
 
     sheet('mounting board', i.mountT, m.mount);
@@ -293,7 +309,8 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
 
   const pocketBack = slat ? -i.woodT - i.stickT : -i.woodT;
   const back = Math.min(pocketBack, z);
-  const buttons = addLayer('turn buttons', W, H, back - BUTTON_T / 2);
+  const pivots: Vector3[] = [];
+  const buttons = addLayer('turn buttons', [pivots]);
   const r = i.buttonHead / 2;
   const reach = Math.max(0, i.buttonL - i.buttonHead);
   const stadium = new Shape()
@@ -318,9 +335,9 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     const screw = new Mesh(screwGeom, m.screw);
     screw.position.set(x, y, back - BUTTON_T - 0.4);
     buttons.add(mesh, screw);
+    pivots.push(new Vector3(x, y, back - BUTTON_T));
   };
   const { perTopBottom: nT, perSide: nS } = plan.buttons;
-  layers[layers.length - 1].anchor.set(-iw / 2 + (iw * (nT - 0.5)) / nT, ih / 2 + out, back - BUTTON_T);
   for (let k = 0; k < nT; k++) {
     const x = -iw / 2 + (iw * (k + 0.5)) / nT;
     place(x, ih / 2 + out, -Math.PI / 2);
