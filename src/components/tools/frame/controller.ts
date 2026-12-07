@@ -100,13 +100,13 @@ export function initFrameTool(root: HTMLElement): () => void {
   const printLine = root.querySelector<HTMLElement>('[data-print]');
   const parts = root.querySelector<HTMLElement>('[data-parts]')!;
   const partsFigs = parts.querySelector<HTMLElement>('[data-parts-figs]')!;
-  let partsDrawn = false;
   const sections = SECTIONS.map(([name, render]) => ({
     el: root.querySelector<HTMLElement>(`[data-out="${name}"]`)!,
     render,
   }));
   let result = computePlan(state);
-  const view3d = frame3D(root, () => (result.ok ? result.plan : null));
+  let lastPlan = result.ok ? result.plan : null;
+  const view3d = frame3D(root, () => lastPlan);
 
   const isShown = (el: Element) => !el.closest('[hidden]');
   const unparsedShown = () => inputs.filter((input) => unparsed.has(keyOf(input)) && isShown(input)).map(keyOf);
@@ -198,15 +198,15 @@ export function initFrameTool(root: HTMLElement): () => void {
 
   function showOutput() {
     output.hidden = !result.ok || unparsedShown().length > 0;
-    parts.hidden = output.hidden && !partsDrawn;
-    parts.toggleAttribute('data-stale', output.hidden && partsDrawn);
+    parts.hidden = output.hidden && !lastPlan;
+    parts.toggleAttribute('data-stale', output.hidden && !!lastPlan);
   }
 
   function render() {
     result = computePlan(state);
     if (result.ok) {
+      lastPlan = result.plan;
       partsFigs.innerHTML = renderParts(result.plan);
-      partsDrawn = true;
       view3d.update(result.plan);
     }
     showOutput();

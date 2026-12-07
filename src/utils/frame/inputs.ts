@@ -115,7 +115,7 @@ export const HINTS: Record<Exclude<NumericKey, 'lip'> | Toggle, string> & { lip:
   safety: 'Wood kept spare on each stock, in case of a bad end or a slip.',
   matOverlap: 'How far the passepartout window covers the art on each side.',
   bottomWeight: 'Makes the bottom border a little wider, which looks balanced on the wall.',
-  snap: 'Grows the board to a size that ready-made glass and boards come in.',
+  snap: 'Grows the board to a size that ready-made boards come in.',
   glass: 'Untick it for a varnished painting that needs no glass in front.',
   borderTop: 'The width of this border of the passepartout.',
   borderSide: 'The width of this border of the passepartout.',

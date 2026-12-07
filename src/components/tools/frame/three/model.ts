@@ -335,34 +335,37 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     return layer;
   };
 
-  if (i.mode === 'mat' && plan.mat) {
-    const { window: win, borders } = plan.mat;
-    if (i.glass) sheet('glass', i.glassT, m.glass);
+  const sheets = {
+    glassT: m.glass,
+    mountT: m.mount,
+    backingT: m.foam,
+    panelT: [m.panel, m.panel, m.panel, m.panel, m.painting, m.panel],
+    fillerT: m.foam,
+  };
+  for (const layer of plan.stack.layers) {
+    if (layer.key !== 'matT') {
+      sheet(layer.name, layer.t, sheets[layer.key]);
+    } else if (plan.mat) {
+      const { window: win, borders } = plan.mat;
+      const shape = new Shape()
+        .moveTo(-cw / 2, -ch / 2)
+        .lineTo(cw / 2, -ch / 2)
+        .lineTo(cw / 2, ch / 2)
+        .lineTo(-cw / 2, ch / 2)
+        .closePath();
+      const y0 = -ch / 2 + borders.bottom;
+      const y1 = ch / 2 - borders.top;
+      shape.holes.push(new Shape().moveTo(-win.w / 2, y0).lineTo(-win.w / 2, y1).lineTo(win.w / 2, y1).lineTo(win.w / 2, y0).closePath());
+      const matGeom = new ExtrudeGeometry(shape, { depth: layer.t, bevelEnabled: false });
+      const mat = new Mesh(matGeom, m.board);
+      mat.position.z = z - layer.t;
+      addLayer(layer.name, edgePoints(cw, ch, z - layer.t / 2, { solid: false })).add(outline(mat, m.line));
+      z -= layer.t;
 
-    const shape = new Shape()
-      .moveTo(-cw / 2, -ch / 2)
-      .lineTo(cw / 2, -ch / 2)
-      .lineTo(cw / 2, ch / 2)
-      .lineTo(-cw / 2, ch / 2)
-      .closePath();
-    const y0 = -ch / 2 + borders.bottom;
-    const y1 = ch / 2 - borders.top;
-    shape.holes.push(new Shape().moveTo(-win.w / 2, y0).lineTo(-win.w / 2, y1).lineTo(win.w / 2, y1).lineTo(win.w / 2, y0).closePath());
-    const matGeom = new ExtrudeGeometry(shape, { depth: i.matT, bevelEnabled: false });
-    const mat = new Mesh(matGeom, m.board);
-    mat.position.z = z - i.matT;
-    addLayer('passepartout', edgePoints(cw, ch, z - i.matT / 2, { solid: false })).add(outline(mat, m.line));
-    z -= i.matT;
-
-    const cy = (y0 + y1) / 2;
-    const artLayer = addLayer('art', edgePoints(i.artW, i.artH, z + ART_T / 2, { cy }));
-    artLayer.add(box(i.artW, i.artH, ART_T, z + ART_T, [m.paper, m.paper, m.paper, m.paper, m.painting, m.paper], 0, cy));
-
-    sheet('mounting board', i.mountT, m.mount);
-    sheet('backing', i.backingT, m.foam);
-  } else {
-    sheet('panel', i.panelT, [m.panel, m.panel, m.panel, m.panel, m.painting, m.panel]);
-    if (i.fillerT > 0) sheet('filler', i.fillerT, m.foam);
+      const cy = (y0 + y1) / 2;
+      const artLayer = addLayer('art', edgePoints(i.artW, i.artH, z + ART_T / 2, { cy }));
+      artLayer.add(box(i.artW, i.artH, ART_T, z + ART_T, [m.paper, m.paper, m.paper, m.paper, m.painting, m.paper], 0, cy));
+    }
   }
 
   const pocketBack = slat ? -i.woodT - i.stickT : -i.woodT;
@@ -382,8 +385,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
   const screwGeom = new CylinderGeometry(Math.max(1.5, i.screwD), Math.max(1.5, i.screwD), 0.8, 16).rotateX(Math.PI / 2);
   const iw = plan.pieces.w.inner;
   const ih = plan.pieces.h.inner;
-  const wall = slat ? i.lip + i.play : i.lip;
-  const out = slat ? wall + i.stickW / 2 : wall + r + 1;
+  const out = plan.buttons.pivot;
   const place = (x: number, y: number, angle: number) => {
     const mesh = new Mesh(buttonGeom, m.steel);
     mesh.name = 'turn button';
