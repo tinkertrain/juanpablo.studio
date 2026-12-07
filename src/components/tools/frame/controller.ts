@@ -21,11 +21,12 @@ import { renderLayouts, renderSteps } from './guide/cutting';
 import { renderRebate } from './guide/rebate';
 import { renderAssembly, renderLeftovers } from './guide/finish';
 import { renderParts } from './guide/parts';
+import { frame3D } from './three/lazy';
 
 type Choice = 'unit' | 'mode' | 'profile' | 'borderMode' | 'standardSizes';
 
 const CHOICES: readonly Choice[] = ['unit', 'mode', 'profile', 'borderMode', 'standardSizes'];
-const TOGGLES: readonly Toggle[] = ['bottomWeight', 'snap'];
+const TOGGLES: readonly Toggle[] = ['bottomWeight', 'snap', 'glass'];
 
 const SECTIONS: ReadonlyArray<[string, (plan: FramePlan) => string]> = [
   ['summary', renderSummary],
@@ -99,12 +100,13 @@ export function initFrameTool(root: HTMLElement): () => void {
   const printLine = root.querySelector<HTMLElement>('[data-print]');
   const parts = root.querySelector<HTMLElement>('[data-parts]')!;
   const partsFigs = parts.querySelector<HTMLElement>('[data-parts-figs]')!;
-  let partsDrawn = false;
   const sections = SECTIONS.map(([name, render]) => ({
     el: root.querySelector<HTMLElement>(`[data-out="${name}"]`)!,
     render,
   }));
   let result = computePlan(state);
+  let lastPlan = result.ok ? result.plan : null;
+  const view3d = frame3D(root, () => lastPlan);
 
   const isShown = (el: Element) => !el.closest('[hidden]');
   const unparsedShown = () => inputs.filter((input) => unparsed.has(keyOf(input)) && isShown(input)).map(keyOf);
@@ -158,7 +160,8 @@ export function initFrameTool(root: HTMLElement): () => void {
       const format = FIELDS[key].kind === 'length' ? formatLength : formatThin;
       return `${labelFor(key, state.profile)} ${format(state[key], state.unit)}`;
     });
-    printLine.textContent = `${NAMES[state.mode]}, ${NAMES[state.profile]}. ${values.join(', ')}.`;
+    const noGlass = state.mode === 'mat' && !state.glass ? ' without glass' : '';
+    printLine.textContent = `${NAMES[state.mode]}${noGlass}, ${NAMES[state.profile]}. ${values.join(', ')}.`;
   }
 
   function showMessages() {
@@ -195,15 +198,16 @@ export function initFrameTool(root: HTMLElement): () => void {
 
   function showOutput() {
     output.hidden = !result.ok || unparsedShown().length > 0;
-    parts.hidden = output.hidden && !partsDrawn;
-    parts.toggleAttribute('data-stale', output.hidden && partsDrawn);
+    parts.hidden = output.hidden && !lastPlan;
+    parts.toggleAttribute('data-stale', output.hidden && !!lastPlan);
   }
 
   function render() {
     result = computePlan(state);
     if (result.ok) {
+      lastPlan = result.plan;
       partsFigs.innerHTML = renderParts(result.plan);
-      partsDrawn = true;
+      view3d.update(result.plan);
     }
     showOutput();
     if (result.ok) {
@@ -317,5 +321,6 @@ export function initFrameTool(root: HTMLElement): () => void {
   return () => {
     flush();
     controller.abort();
+    view3d.dispose();
   };
 }

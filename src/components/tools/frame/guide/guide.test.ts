@@ -6,6 +6,7 @@ import { renderMatSection } from './mat';
 import { renderLayouts, renderSteps } from './cutting';
 import { renderRebate } from './rebate';
 import { renderAssembly, renderLeftovers, renderWhatIUse } from './finish';
+import { renderParts } from './parts';
 
 function planFor(over: Partial<FrameInputs> = {}): FramePlan {
   const r = computePlan({ ...DEFAULTS, ...over });
@@ -22,6 +23,7 @@ const sections = (plan: FramePlan) => ({
   rebate: renderRebate(plan),
   assembly: renderAssembly(plan),
   leftovers: renderLeftovers(plan),
+  parts: renderParts(plan),
 });
 
 const PLANS: Record<string, Partial<FrameInputs>> = {
@@ -30,6 +32,8 @@ const PLANS: Record<string, Partial<FrameInputs>> = {
   mat: { mode: 'mat', artW: 300, artH: 400 },
   'mat moulding inch': { mode: 'mat', profile: 'moulding', unit: 'in', artW: 203.2, artH: 254 },
   'small panel with filler': { artW: 120, artH: 180, fillerT: 5 },
+  'mat without glass': { mode: 'mat', glass: false },
+  'mat moulding without glass': { mode: 'mat', profile: 'moulding', glass: false, snap: true },
 };
 
 describe('frame guide', () => {
@@ -94,6 +98,23 @@ describe('frame guide', () => {
     expect(renderRebate(planFor({ profile: 'moulding' }))).not.toContain('Glue the sticks');
   });
 
+  it('leaves the glass out of a passepartout without it', () => {
+    for (const profile of ['slat', 'moulding'] as const) {
+      const all = Object.values(sections(planFor({ mode: 'mat', profile, glass: false, snap: true }))).join('');
+      expect(all).not.toMatch(/glass/i);
+    }
+    const noGlass = planFor({ mode: 'mat', glass: false });
+    expect(renderSteps(noGlass)).toContain('Mounting board, 1.4 mm thick');
+    expect(renderAssembly(noGlass)).toContain('Drop in the closed passepartout and mounting board');
+    expect(renderAssembly(noGlass)).toContain('The mounting board and backing');
+    expect(renderRebate(noGlass)).toContain('The passepartout rests on the bare strip');
+
+    const glass = Object.values(sections(planFor({ mode: 'mat', snap: true }))).join('');
+    for (const text of ['Glass, ', 'Clean the glass', 'Drop in the glass', 'The glass rests', 'so glass and boards']) {
+      expect(glass).toContain(text);
+    }
+  });
+
   it('renders each message with its level and nothing for none', () => {
     expect(renderMessages([])).toBe('');
     const html = renderMessages([
@@ -107,7 +128,7 @@ describe('frame guide', () => {
   });
 
   it('starts each section with a heading', () => {
-    const { messages, ...rest } = sections(planFor({ mode: 'mat' }));
+    const { messages, parts, ...rest } = sections(planFor({ mode: 'mat' }));
     for (const html of [...Object.values(rest), renderWhatIUse()]) {
       expect(html.startsWith('<h2>')).toBe(true);
     }

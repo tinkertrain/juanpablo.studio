@@ -1,6 +1,6 @@
 import type { FramePlan } from '../../../../utils/frame/plan';
 import { USEFUL_LEFTOVER } from '../svg/cutting';
-import { isSlat, noun, stockName, stockTitle, units } from './summary';
+import { hasGlass, isSlat, noun, stockName, stockTitle, units } from './summary';
 
 const step = (title: string, body: string) => `<li><h3>${title}</h3><p>${body}</p></li>`;
 
@@ -11,18 +11,19 @@ export function renderAssembly(plan: FramePlan): string {
   const size = `${fl(plan.closes.w)} × ${fl(plan.closes.h)}`;
 
   if (plan.mat) {
+    const glass = hasGlass(plan);
     return [
       '<h2>Assembly</h2>',
-      `<p>The glass, mounting board and backing must all be exactly ${size}, the same as the passepartout.</p>`,
+      `<p>The ${glass ? 'glass, mounting board and backing must all' : 'mounting board and backing must both'} be exactly ${size}, the same as the passepartout.</p>`,
       '<ol class="steps">',
       step(
         'Attach the art',
         'Open the hinged passepartout like a book. Place the art face up on the mounting board and close the mat over it to check its position in the window. Attach the art to the mounting board with acid-free tape along the top edge only, so the paper can move with humidity.',
       ),
-      step('Clean the glass', 'Clean both sides of the glass with a lint-free cloth. Hold it by the edges from now on.'),
+      glass ? step('Clean the glass', 'Clean both sides of the glass with a lint-free cloth. Hold it by the edges from now on.') : '',
       step(
         'Stack it',
-        'Lay the frame face down on a soft cloth. Drop in the glass, then the closed passepartout and mounting board with the art between them, then the backing. Lift the frame and check the front for dust before you close it.',
+        `Lay the frame face down on a soft cloth. ${glass ? 'Drop in the glass, then the closed passepartout' : 'Drop in the closed passepartout'} and mounting board with the art between them, then the backing. Lift the frame and check the front for dust before you close it.`,
       ),
       step('Close the back', 'Swivel the turn buttons over the backing. They should press the stack snugly, so nothing rattles.'),
       '</ol>',

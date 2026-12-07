@@ -69,8 +69,34 @@ export function validateInputs(i: FrameInputs): Message[] {
   return out;
 }
 
+export type LayerKey = 'glassT' | 'matT' | 'mountT' | 'backingT' | 'panelT' | 'fillerT';
+export interface Layer {
+  key: LayerKey;
+  name: string;
+  t: number;
+}
+
+const LAYER_NAMES: Record<LayerKey, string> = {
+  glassT: 'glass',
+  matT: 'passepartout',
+  mountT: 'mounting board',
+  backingT: 'backing',
+  panelT: 'panel',
+  fillerT: 'filler',
+};
+
+/** The sheets in the pocket, front first. */
+export function stackLayers(i: FrameInputs): Layer[] {
+  const keys: LayerKey[] =
+    i.mode === 'mat'
+      ? [...(i.glass ? (['glassT'] as const) : []), 'matT', 'mountT', 'backingT']
+      : ['panelT', ...(i.fillerT > 0 ? (['fillerT'] as const) : [])];
+  return keys.map((key) => ({ key, name: LAYER_NAMES[key], t: i[key] }));
+}
+
 /** Compares the stack behind the frame with the pocket depth. */
 export function stackCheck(i: FrameInputs): {
+  layers: Layer[];
   total: number;
   pocket: number;
   diff: number;
@@ -78,7 +104,8 @@ export function stackCheck(i: FrameInputs): {
   filler: number;
   message: Message;
 } {
-  const total = i.mode === 'mat' ? i.glassT + i.matT + i.mountT + i.backingT : i.panelT + i.fillerT;
+  const layers = stackLayers(i);
+  const total = layers.reduce((sum, layer) => sum + layer.t, 0);
   const slat = i.profile === 'slat';
   const pocket = slat ? i.stickT : i.rebateD;
   const diff = total - pocket;
@@ -93,7 +120,9 @@ export function stackCheck(i: FrameInputs): {
       i.mode === 'mat'
         ? i.backingT > 3
           ? 'Switch to thinner foam board.'
-          : 'Use thinner boards or glass.'
+          : i.glass
+            ? 'Use thinner boards or glass.'
+            : 'Use thinner boards.'
         : i.fillerT > 0
           ? 'Use a thinner filler or none.'
           : slat
@@ -119,7 +148,7 @@ export function stackCheck(i: FrameInputs): {
       text: `Add about ${formatThin(filler, u)} of foam board or card behind the panel, so the turn buttons press on it.`,
     };
   }
-  return { total, pocket, diff, outcome, filler, message };
+  return { layers, total, pocket, diff, outcome, filler, message };
 }
 
 /** Turn button reach, pilot hole size, counts and warnings. */
@@ -128,6 +157,8 @@ export function turnButtons(
   s: Size,
 ): {
   reach: number;
+  /** From the inner edge of the frame out to each button's screw. */
+  pivot: number;
   overlap: number;
   pilot: number;
   perTopBottom: number;
@@ -138,6 +169,7 @@ export function turnButtons(
   const slat = i.profile === 'slat';
   const reach = i.buttonL - i.buttonHead / 2;
   const pivotToEdge = slat ? i.stickW / 2 : i.buttonHead / 2 + 1;
+  const pivot = (slat ? stickInset(i.lip, i.play) : i.lip) + pivotToEdge;
   const overlap = reach - pivotToEdge;
   const pilot = round05(0.6 * i.screwD);
   const count = (len: number) => Math.max(1, Math.round(len / 300));
@@ -162,6 +194,7 @@ export function turnButtons(
   }
   return {
     reach,
+    pivot,
     overlap,
     pilot,
     perTopBottom,

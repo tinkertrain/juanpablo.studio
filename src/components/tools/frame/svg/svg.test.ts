@@ -107,6 +107,9 @@ describe('frame drawings', () => {
 
   it('labels the stack in the cross-section', () => {
     expect(crossSectionSVG(mat)).toContain('glass, 2 mm');
+    const noGlass = crossSectionSVG(planFor({ mode: 'mat', glass: false }));
+    expect(noGlass).toContain('passepartout, 1.4 mm');
+    expect(noGlass).not.toMatch(/glass/i);
   });
 
   it('marks the border distances on the back of the mat', () => {
@@ -181,6 +184,15 @@ describe('parts of the frame', () => {
       expect(all).not.toContain('panel');
     }
   });
+
+  it('leaves the glass out of a passepartout stack without it', () => {
+    for (const profile of ['slat', 'moulding'] as const) {
+      const plan = planFor({ mode: 'mat', profile, glass: false });
+      const all = both({ mode: 'mat', profile, glass: false });
+      expect(all).toEqual(expect.arrayContaining(['passepartout board', 'mounting board', 'backing']));
+      expect(partsSectionSVG(plan) + partsFrontSVG(plan)).not.toMatch(/glass/i);
+    }
+  });
 });
 
 const CHAR: Record<string, number> = { t: 8.5, tc: 8.5, tm: 7.8, tb: 11.5 };
@@ -242,6 +254,8 @@ describe('frame drawing labels', () => {
     'narrow slat, wide stick': { faceW: 25, lip: 5, stickW: 18, stickT: 15 },
     'wide slat, thin wood': { faceW: 200, woodT: 10, stickT: 5, fillerT: 4 },
     'mat moulding wide face': { mode: 'mat', profile: 'moulding', faceW: 120, woodT: 40, rebateD: 25 },
+    'mat without glass': { mode: 'mat', glass: false, artW: 300, artH: 400 },
+    'mat inch moulding without glass': { mode: 'mat', unit: 'in', profile: 'moulding', glass: false, artW: 8 * IN, artH: 10 * IN },
   };
 
   for (const [name, over] of Object.entries(plans)) {

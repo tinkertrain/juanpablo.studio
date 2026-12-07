@@ -31,6 +31,16 @@ describe('computePlan', () => {
     if (manual.ok) expect(manual.plan.closes).toEqual({ w: 392, h: 402 });
   });
 
+  it('plans a passepartout without glass and never mentions it', () => {
+    const r = computePlan({ ...DEFAULTS, mode: 'mat', glass: false });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.plan.stack.total).toBeCloseTo(7.8, 5);
+      expect(r.plan.messages.map((m) => m.text).join(' ')).not.toMatch(/glass/i);
+    }
+    expect(computePlan({ ...DEFAULTS, mode: 'mat', glass: false, glassT: 200 }).ok).toBe(true);
+  });
+
   it('returns errors', () => {
     const big = computePlan({ ...DEFAULTS, artW: 1000 });
     expect(big.ok).toBe(false);

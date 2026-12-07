@@ -1,9 +1,9 @@
 import type { FramePlan } from '../../../../utils/frame/plan';
 import { backViewSVG, crossSectionSVG } from '../svg/rebate';
-import { fig, plural, renderMessages, units } from './summary';
+import { fig, hasGlass, plural, renderMessages, units } from './summary';
 
 /** The layer that goes into the pocket first, to test the fit. */
-const fitItem = (plan: FramePlan) => (plan.inputs.mode === 'mat' ? 'glass' : 'panel');
+const fitItem = (plan: FramePlan) => (plan.inputs.mode === 'panel' ? 'panel' : hasGlass(plan) ? 'glass' : 'passepartout');
 
 function crossSection(plan: FramePlan): string {
   const cap =
@@ -34,7 +34,7 @@ export function renderRebate(plan: FramePlan): string {
   if (plan.sticks) {
     const { inset, side, topBottom, bins } = plan.sticks;
     const rests = mat
-      ? 'The glass rests on the bare strip of wood inside the sticks, and the rest of the stack sits on top of it.'
+      ? `The ${fitItem(plan)} rests on the bare strip of wood inside the sticks, and the rest of the stack sits on top of it.`
       : 'The panel rests on the bare strip of wood inside the sticks.';
     o.push(
       `<p>Glue ${ft(i.stickW)} × ${ft(i.stickT)} sticks to the back, ${ft(inset)} in from the inner edge. That makes a pocket ${ft(i.stickT)} deep and ${pocket}, so the ${mat ? 'stack' : 'panel'} drops in with about ${ft(i.play)} of play on each side. ${rests} Turn buttons screwed into the top of the sticks hold everything in. The sticks can go on any time after the frame is built and pinned.</p>`,

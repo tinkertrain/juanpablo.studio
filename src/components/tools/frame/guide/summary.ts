@@ -21,6 +21,8 @@ export const isSquare = (plan: FramePlan) => Math.abs(plan.closes.w - plan.close
 
 export const isSlat = (plan: FramePlan) => plan.inputs.profile === 'slat';
 
+export const hasGlass = (plan: FramePlan) => plan.inputs.mode === 'mat' && plan.inputs.glass;
+
 export { noun } from '../svg/frame';
 
 /** Name of one stock: "slat" or "length of moulding". */

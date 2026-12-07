@@ -12,6 +12,7 @@ export interface FrameInputs {
   borderMode: BorderMode;
   bottomWeight: boolean;
   snap: boolean;
+  glass: boolean;
   standardSizes: SizeSystem;
   artW: number;
   artH: number;
@@ -91,7 +92,7 @@ export function labelFor(key: NumericKey, profile: Profile): string {
   return profile === 'slat' ? 'Overlap on the art' : 'Rebate width';
 }
 
-export type Toggle = 'bottomWeight' | 'snap';
+export type Toggle = 'bottomWeight' | 'snap' | 'glass';
 
 /** The one-line explanation shown under each input. The lip has one per profile. */
 export const HINTS: Record<Exclude<NumericKey, 'lip'> | Toggle, string> & { lip: Record<Profile, string> } = {
@@ -114,7 +115,8 @@ export const HINTS: Record<Exclude<NumericKey, 'lip'> | Toggle, string> & { lip:
   safety: 'Wood kept spare on each stock, in case of a bad end or a slip.',
   matOverlap: 'How far the passepartout window covers the art on each side.',
   bottomWeight: 'Makes the bottom border a little wider, which looks balanced on the wall.',
-  snap: 'Grows the board to a size that ready-made glass and boards come in.',
+  snap: 'Grows the board to a size that ready-made boards come in.',
+  glass: 'Untick it for a varnished painting that needs no glass in front.',
   borderTop: 'The width of this border of the passepartout.',
   borderSide: 'The width of this border of the passepartout.',
   borderBottom: 'The width of this border of the passepartout.',
@@ -135,6 +137,7 @@ export function hintFor(key: NumericKey | Toggle, profile: Profile): string {
 const panel = (i: FrameInputs) => i.mode === 'panel';
 const mat = (i: FrameInputs) => i.mode === 'mat';
 const manual = (i: FrameInputs) => i.mode === 'mat' && i.borderMode === 'manual';
+const glass = (i: FrameInputs) => i.mode === 'mat' && i.glass;
 const slat = (i: FrameInputs) => i.profile === 'slat';
 const moulding = (i: FrameInputs) => i.profile === 'moulding';
 
@@ -148,7 +151,7 @@ const ONLY: Partial<Record<NumericKey, (i: FrameInputs) => boolean>> = {
   borderTop: manual,
   borderSide: manual,
   borderBottom: manual,
-  glassT: mat,
+  glassT: glass,
   matT: mat,
   mountT: mat,
   backingT: mat,
@@ -166,6 +169,7 @@ export const DEFAULTS: FrameInputs = {
   borderMode: 'suggested',
   bottomWeight: true,
   snap: false,
+  glass: true,
   standardSizes: 'metric',
   artW: 300,
   artH: 300,
@@ -205,7 +209,7 @@ const ENUMS: Record<string, readonly string[]> = {
   standardSizes: ['metric', 'imperial'],
 };
 
-const BOOLEANS = new Set<string>(['bottomWeight', 'snap']);
+const BOOLEANS = new Set<string>(['bottomWeight', 'snap', 'glass']);
 
 const KEYS = Object.keys(DEFAULTS) as (keyof FrameInputs)[];
 

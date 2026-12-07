@@ -1,31 +1,23 @@
 import type { FramePlan } from '../../../../utils/frame/plan';
-import type { NumericKey } from '../../../../utils/frame/inputs';
+import type { LayerKey } from '../../../../utils/frame/checks';
 import { stickInset } from '../../../../utils/frame/geometry';
 import { formatThin } from '../../../../utils/frame/units';
 import { circle, d, line, path, poly, r, rect, svg, text } from './util';
 import { frameGeom, framePolys } from './frame';
 
-type Layer = { cls: string; name: string; key: NumericKey; t: number };
-
-function stackLayers(plan: FramePlan): Layer[] {
-  const i = plan.inputs;
-  if (i.mode === 'mat') {
-    return [
-      { cls: 'glass', name: 'glass', key: 'glassT', t: i.glassT },
-      { cls: 'matb', name: 'passepartout', key: 'matT', t: i.matT },
-      { cls: 'matb', name: 'mounting board', key: 'mountT', t: i.mountT },
-      { cls: 'foam', name: 'backing', key: 'backingT', t: i.backingT },
-    ];
-  }
-  const panel: Layer = { cls: 'panelf', name: 'panel', key: 'panelT', t: i.panelT };
-  return i.fillerT > 0 ? [panel, { cls: 'foam', name: 'filler', key: 'fillerT', t: i.fillerT }] : [panel];
-}
+const LAYER_CLASS: Record<LayerKey, string> = {
+  glassT: 'glass',
+  matT: 'matb',
+  mountT: 'matb',
+  backingT: 'foam',
+  panelT: 'panelf',
+  fillerT: 'foam',
+};
 
 /** What shows at the back of the stack, and the class to draw it with. */
 function backOfStack(plan: FramePlan): { name: string; cls: string } {
-  if (plan.inputs.mode === 'mat') return { name: 'backing', cls: 'foam' };
-  if (plan.inputs.fillerT > 0) return { name: 'filler', cls: 'foam' };
-  return { name: 'back of the panel', cls: 'panelf' };
+  const last = plan.stack.layers[plan.stack.layers.length - 1];
+  return { name: last.key === 'panelT' ? 'back of the panel' : last.name, cls: LAYER_CLASS[last.key] };
 }
 
 interface SectionBox {
@@ -57,12 +49,12 @@ export function sectionGeom(plan: FramePlan, box: SectionBox) {
   const yTop = yRest - pocket * s;
   const se = xi + plan.cover * s;
   let y = yRest;
-  const layers = stackLayers(plan).map((layer) => {
+  const layers = plan.stack.layers.map((layer) => {
     const h = layer.t * s;
     y -= h;
-    return { ...layer, y, h };
+    return { ...layer, cls: LAYER_CLASS[layer.key], y, h };
   });
-  const px = slat ? (xw + sx1) / 2 : xw + (i.buttonHead / 2 + 1) * s;
+  const px = xi + plan.buttons.pivot * s;
   return { i, slat, s, wall, left, xi, xr, xw, sx1, yRest, yF, yTop, se, layers, px, by: Math.min(yTop, y) };
 }
 
@@ -90,7 +82,7 @@ export function crossSectionSVG(plan: FramePlan): string {
   const i = plan.inputs;
   const ft = (mm: number) => formatThin(mm, i.unit);
   const W = 760;
-  const g = sectionGeom(plan, { left: 210, xi: 370, maxFace: 280, maxDepth: 210, rows: stackLayers(plan).length });
+  const g = sectionGeom(plan, { left: 210, xi: 370, maxFace: 280, maxDepth: 210, rows: plan.stack.layers.length });
   const { slat, left, xi, xr, xw, sx1, yRest, yF, yTop } = g;
   const { pocket } = plan.stack;
   const o = sectionShapes(g);
@@ -152,7 +144,7 @@ export function backViewSVG(plan: FramePlan): string {
   if (slat) o.push(path('wood', `${sub(R(wall + i.stickW))} ${sub(R(wall))}`, ' fill-rule="evenodd"'));
   else o.push(rect('dash', ...R(wall)));
 
-  const m = (slat ? wall + i.stickW / 2 : wall + i.buttonHead / 2 + 1) * sc;
+  const m = plan.buttons.pivot * sc;
   const back = (i.buttonHead / 2) * sc;
   const fwd = (i.buttonL - i.buttonHead / 2) * sc;
   const width = ` stroke-width="${r(Math.max(3, i.buttonHead * sc))}"`;
