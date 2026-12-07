@@ -1,5 +1,16 @@
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, TOUCH, Vector3, WebGLRenderer } from 'three';
+import {
+  Color,
+  DirectionalLight,
+  HemisphereLight,
+  PMREMGenerator,
+  PerspectiveCamera,
+  Scene,
+  TOUCH,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { FramePlan } from '../../../../utils/frame/plan';
 import { buildFrameModel, createMaterials, DEFAULT_PALETTE, type FrameModel, type Palette } from './model';
 
@@ -86,11 +97,18 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   stage.prepend(canvas);
 
   const scene = new Scene();
+  const pmrem = new PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const environment = pmrem.fromScene(room, 0.04);
+  room.dispose();
+  pmrem.dispose();
+  scene.environment = environment.texture;
+  scene.environmentIntensity = 0.5;
+
   const camera = new PerspectiveCamera(FOV, 4 / 3, 5, 50000);
   scene.add(camera);
-  const hemi = new HemisphereLight(0xffffff, 0x6a6458, 1.2);
-  scene.add(hemi);
-  const sun = new DirectionalLight(0xffffff, 2.6);
+  scene.add(new HemisphereLight(0xffffff, 0x6a6458, 0.5));
+  const sun = new DirectionalLight(0xffffff, 1.3);
   sun.position.set(-0.6, 1, 0.4);
   camera.add(sun);
 
@@ -288,6 +306,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
       controls.dispose();
       model?.dispose();
       materials.dispose();
+      environment.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

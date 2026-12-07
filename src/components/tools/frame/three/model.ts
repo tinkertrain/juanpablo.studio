@@ -85,7 +85,7 @@ function paintingTexture(): DataTexture {
 export function createMaterials() {
   const painting = paintingTexture();
   const m = {
-    wood: new MeshStandardMaterial({ roughness: 0.75 }),
+    wood: new MeshStandardMaterial({ roughness: 0.7 }),
     glass: new MeshStandardMaterial({ transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }),
     board: new MeshStandardMaterial({ roughness: 0.95 }),
     mount: new MeshStandardMaterial({ roughness: 0.95 }),
@@ -93,8 +93,8 @@ export function createMaterials() {
     panel: new MeshStandardMaterial({ roughness: 0.8 }),
     painting: new MeshStandardMaterial({ map: painting, roughness: 0.85 }),
     paper: new MeshStandardMaterial({ roughness: 0.95 }),
-    steel: new MeshStandardMaterial({ metalness: 0.25, roughness: 0.45 }),
-    screw: new MeshStandardMaterial({ metalness: 0.25, roughness: 0.4 }),
+    steel: new MeshStandardMaterial({ metalness: 0.8, roughness: 0.35 }),
+    screw: new MeshStandardMaterial({ metalness: 0.8, roughness: 0.3 }),
     woodLine: new LineBasicMaterial({ transparent: true, opacity: 0.8 }),
     line: new LineBasicMaterial({ transparent: true, opacity: 0.45 }),
   };

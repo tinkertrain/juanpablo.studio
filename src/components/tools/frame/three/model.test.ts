@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Mesh } from 'three';
+import { Box3, Mesh, MeshStandardMaterial } from 'three';
 import { computePlan } from '../../../../utils/frame/plan';
 import { DEFAULTS, type FrameInputs } from '../../../../utils/frame/inputs';
 import { buildFrameModel, createMaterials } from './model';
@@ -33,6 +33,15 @@ describe('buildFrameModel', () => {
     model.explode(1);
     expect(model.layers.at(-1)!.object.position.z).toBeLessThan(0);
     model.dispose();
+    materials.dispose();
+  });
+
+  it('makes the steel metallic and the wood soft', () => {
+    const materials = createMaterials();
+    expect(materials.steel).toBeInstanceOf(MeshStandardMaterial);
+    expect(materials.steel.metalness).toBeGreaterThanOrEqual(0.8);
+    expect(materials.wood.roughness).toBeCloseTo(0.7);
+    expect(materials.glass.transparent).toBe(true);
     materials.dispose();
   });
 });
