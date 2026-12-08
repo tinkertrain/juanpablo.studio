@@ -1,5 +1,4 @@
 import {
-  Color,
   DirectionalLight,
   HemisphereLight,
   Mesh,
@@ -7,18 +6,17 @@ import {
   PerspectiveCamera,
   Raycaster,
   Scene,
-  TOUCH,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { FramePlan } from '../../../../utils/frame/plan';
+import { fitDistance, hasWebGL, pageFriendlyControls, readColors } from '../../three/common';
 import {
   buildFrameModel,
   createMaterials,
   DEFAULT_PALETTE,
-  fitDistance,
   type FrameModel,
   type Layer,
   type Palette,
@@ -34,7 +32,6 @@ const VIEW = new Vector3(1, 0.6, 0.85).normalize();
 const FOV = 30;
 /** A rebuild that changes the model's size by more than this fits the camera again. */
 const REFIT = 0.15;
-const NUDGE_MS = 1500;
 /** Waits for typing to settle, so "7" on the way to "70" does not refit the camera. */
 const REFIT_MS = 400;
 const PAD = 6;
@@ -54,26 +51,7 @@ const VARS: Record<keyof Palette, string> = {
   paper: '--titanium-white',
 };
 
-/** Resolves the drawing color roles, which are often color-mix(), to colors three can use. */
-function readPalette(el: HTMLElement): Palette {
-  const probe = document.createElement('span');
-  probe.hidden = true;
-  el.append(probe);
-  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  const palette = { ...DEFAULT_PALETTE };
-  for (const key of Object.keys(VARS) as (keyof Palette)[]) {
-    probe.style.color = `var(${VARS[key]})`;
-    const css = getComputedStyle(probe).color;
-    if (!ctx || !css) continue;
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = css;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-    palette[key] = new Color().setRGB(r / 255, g / 255, b / 255, 'srgb');
-  }
-  probe.remove();
-  return palette;
-}
+const readPalette = (el: HTMLElement): Palette => readColors(el, VARS, DEFAULT_PALETTE);
 
 /** Pixels the model moves away from a label column of this width, in a stage this wide. */
 const labelShift = (labelWidth: number, stageWidth: number) => Math.min((labelWidth + PAD) / 2, stageWidth * 0.15);
@@ -101,19 +79,10 @@ async function readPicture(file: File): Promise<HTMLCanvasElement> {
   return image;
 }
 
-function hasWebGL(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
-  }
-}
-
 /** Shows the frame in 3D inside root, or the fallback sentence when WebGL is missing. */
 export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer | null {
   const stage = root.querySelector<HTMLElement>('[data-stage]')!;
   const labelBox = root.querySelector<HTMLElement>('[data-labels]')!;
-  const nudgeBox = root.querySelector<HTMLElement>('[data-nudge]')!;
   const slider = root.querySelector<HTMLInputElement>('[data-explode]')!;
   const cutBox = root.querySelector<HTMLInputElement>('[data-cut]')!;
   const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
@@ -166,16 +135,8 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   const colorize = () => materials.colorize(readPalette(root));
   colorize();
 
-  const mod = /^(Mac|iPhone|iPad)/.test(navigator.platform) ? '\u2318' : 'Ctrl';
-  for (const el of root.querySelectorAll('[data-mod]')) el.textContent = mod;
-
   const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.12;
-  controls.zoomToCursor = true;
-  controls.touches = { ONE: null, TWO: TOUCH.DOLLY_ROTATE };
-  // OrbitControls sets touch-action: none, which would trap a phone's scroll on the canvas.
-  canvas.style.touchAction = 'pan-y';
+  pageFriendlyControls(root, stage, controls, 'Use two fingers to move the frame', signal);
 
   let model: FrameModel | null = null;
   let tags: Array<{ el: HTMLElement; line: SVGLineElement; dot: SVGCircleElement }> = [];
@@ -374,58 +335,10 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     requestDraw();
   }
 
-  const nudged = new Set<string>();
-  let nudgeTimer = 0;
-  /** Briefly overlays a gesture hint, once per kind, without stopping the scroll that caused it. */
-  function nudge(text: string) {
-    if (nudged.has(text)) return;
-    nudged.add(text);
-    nudgeBox.textContent = text;
-    nudgeBox.dataset.shown = '';
-    clearTimeout(nudgeTimer);
-    nudgeTimer = window.setTimeout(() => delete nudgeBox.dataset.shown, NUDGE_MS);
-  }
-
   build(plan);
   resize();
 
   controls.addEventListener('change', requestDraw);
-  // Captured on the stage so a plain wheel never reaches OrbitControls and the page scrolls instead.
-  stage.addEventListener(
-    'wheel',
-    (event) => {
-      if (event.ctrlKey || event.metaKey) return;
-      event.stopPropagation();
-      nudge(`Use ${mod} + scroll to zoom`);
-    },
-    { capture: true, passive: true, signal },
-  );
-  let touching = 0;
-  let mostTouching = 0;
-  canvas.addEventListener(
-    'pointerdown',
-    (event) => {
-      if (event.pointerType !== 'touch') return;
-      touching++;
-      mostTouching = Math.max(mostTouching, touching);
-    },
-    { signal },
-  );
-  const lift = (event: PointerEvent) => {
-    if (event.pointerType !== 'touch' || !touching) return;
-    if (--touching) return;
-    if (mostTouching === 1) nudge('Use two fingers to move the frame');
-    mostTouching = 0;
-  };
-  canvas.addEventListener('pointerup', lift, { signal });
-  canvas.addEventListener('pointercancel', lift, { signal });
-  canvas.addEventListener(
-    'touchmove',
-    (event) => {
-      if (event.touches.length > 1 && event.cancelable) event.preventDefault();
-    },
-    { passive: false, signal },
-  );
   slider.addEventListener(
     'input',
     () => {
@@ -484,9 +397,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     },
     dispose() {
       cancelAnimationFrame(frameRequest);
-      clearTimeout(nudgeTimer);
       clearTimeout(refitTimer);
-      delete nudgeBox.dataset.shown;
       events.abort();
       sizes.disconnect();
       theme.disconnect();

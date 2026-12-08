@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Box3, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three';
 import { computePlan } from '../../../../utils/frame/plan';
 import { DEFAULTS, type FrameInputs } from '../../../../utils/frame/inputs';
-import { buildFrameModel, createMaterials, fitDistance } from './model';
+import { fitDistance } from '../../three/common';
+import { buildFrameModel, createMaterials } from './model';
 
 const cases: Array<Partial<FrameInputs>> = [
   { profile: 'slat', mode: 'panel' },

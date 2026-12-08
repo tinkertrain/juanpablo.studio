@@ -11,7 +11,6 @@ import {
   DecrementWrapStencilOp,
   EdgesGeometry,
   ExtrudeGeometry,
-  Float32BufferAttribute,
   FrontSide,
   Group,
   IncrementWrapStencilOp,
@@ -27,7 +26,6 @@ import {
   ReplaceStencilOp,
   SRGBColorSpace,
   Shape,
-  ShapeUtils,
   Vector2,
   Vector3,
   type Material,
@@ -36,6 +34,7 @@ import {
   type StencilOp,
 } from 'three';
 import type { FramePlan } from '../../../../utils/frame/plan';
+import { mitredPiece, type Point } from '../../three/common';
 import { formatLength } from '../../../../utils/frame/units';
 
 export interface Palette {
@@ -238,54 +237,6 @@ export function createMaterials() {
 
 export type Materials = ReturnType<typeof createMaterials>;
 
-type Point = [d: number, z: number];
-
-/**
- * The top piece of a frame with outer half length a and outer edge at y = b, rotated about Z into place.
- * The profile is the cross-section, d measured inward from the outer edge, so every point ends on the 45° mitre.
- */
-function mitredPiece(a: number, b: number, profile: Point[], angle: number): { mesh: BufferGeometry; edges: BufferGeometry } {
-  const signed = profile.reduce((s, p, k) => {
-    const q = profile[(k + 1) % profile.length];
-    return s + p[0] * q[1] - q[0] * p[1];
-  }, 0);
-  const pts = signed < 0 ? [...profile].reverse() : profile;
-  const at = (p: Point, end: number) => new Vector3(end * (a - p[0]), b - p[0], p[1]);
-  const pos: number[] = [];
-  const tri = (p: Vector3, q: Vector3, r: Vector3, out: Vector3) => {
-    const n = new Vector3().subVectors(q, p).cross(new Vector3().subVectors(r, p));
-    const [s, t] = n.dot(out) < 0 ? [r, q] : [q, r];
-    pos.push(p.x, p.y, p.z, s.x, s.y, s.z, t.x, t.y, t.z);
-  };
-  const lines: number[] = [];
-  const seg = (p: Vector3, q: Vector3) => lines.push(p.x, p.y, p.z, q.x, q.y, q.z);
-
-  pts.forEach((p, k) => {
-    const q = pts[(k + 1) % pts.length];
-    const out = new Vector3(0, -(q[1] - p[1]), -(q[0] - p[0]));
-    const [l0, r0, l1, r1] = [at(p, -1), at(p, 1), at(q, -1), at(q, 1)];
-    tri(l0, r0, r1, out);
-    tri(l0, r1, l1, out);
-    seg(l0, r0);
-    seg(l0, l1);
-    seg(r0, r1);
-  });
-  const faces = ShapeUtils.triangulateShape(pts.map(([d, z]) => new Vector2(d, z)), []);
-  for (const end of [-1, 1]) {
-    const out = new Vector3(end, -1, 0);
-    for (const [i, j, k] of faces) tri(at(pts[i], end), at(pts[j], end), at(pts[k], end), out);
-  }
-
-  const mesh = new BufferGeometry();
-  mesh.setAttribute('position', new Float32BufferAttribute(pos, 3));
-  mesh.computeVertexNormals();
-  mesh.rotateZ(angle);
-  const edges = new BufferGeometry();
-  edges.setAttribute('position', new Float32BufferAttribute(lines, 3));
-  edges.rotateZ(angle);
-  return { mesh, edges };
-}
-
 export interface Layer {
   name: string;
   object: Group;
@@ -308,24 +259,6 @@ export interface FrameModel {
   corner: Vector2;
   description: string;
   dispose(): void;
-}
-
-/**
- * Distance from the origin, along direction, for a camera looking at the origin with its up near +Y,
- * at which every point lies within tanX across and tanY up or down of the view axis.
- */
-export function fitDistance(points: Vector3[], direction: Vector3, tanX: number, tanY: number): number {
-  const back = direction.clone().normalize();
-  const right = new Vector3(0, 1, 0).cross(back);
-  if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
-  right.normalize();
-  const up = back.clone().cross(right);
-  let distance = 0;
-  for (const p of points) {
-    const near = p.dot(back);
-    distance = Math.max(distance, near + Math.abs(p.dot(right)) / tanX, near + Math.abs(p.dot(up)) / tanY);
-  }
-  return distance;
 }
 
 /** The frame, its stack and its turn buttons from a plan, in mm, centred on the origin with the front facing +Z. */

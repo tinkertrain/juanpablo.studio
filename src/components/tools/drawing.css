@@ -10,6 +10,7 @@
   --steel: color-mix(in srgb, var(--color-base) 45%, var(--color-bg));
   --panel: color-mix(in srgb, var(--color-hover) 35%, var(--color-bg));
   --tape: color-mix(in srgb, var(--color-border) 75%, var(--color-bg));
+  --sheet: color-mix(in srgb, #a89a86 70%, var(--color-bg));
 }
 
 @media print {
@@ -29,6 +30,7 @@
     --steel: color-mix(in srgb, var(--color-base) 55%, var(--color-bg));
     --panel: color-mix(in srgb, var(--color-hover) 55%, var(--color-bg));
     --tape: color-mix(in srgb, var(--color-border) 60%, var(--color-bg));
+    --sheet: #6b6153;
   }
 }
 
@@ -59,6 +61,11 @@
 }
 .tool-drawing .wood {
   fill: var(--wood);
+  stroke: var(--wood-edge);
+  stroke-width: 1.2;
+}
+.tool-drawing .sheet {
+  fill: var(--sheet);
   stroke: var(--wood-edge);
   stroke-width: 1.2;
 }

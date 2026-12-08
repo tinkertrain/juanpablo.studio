@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { TOOLS, TOOLS_URL } from '../../config/tools';
 import '../../components/tools/drawing.css';
+import Jig3D from '../../components/tools/jig/Jig3D.astro';
 
 const tool = TOOLS.find((t) => t.slug === 'mitre-sanding-jig')!;
 ---
@@ -20,47 +21,46 @@ const tool = TOOLS.find((t) => t.slug === 'mitre-sanding-jig')!;
 
     <div class="fig">
       <svg
-        viewBox="0 0 740 400"
+        viewBox="0 0 740 360"
         role="img"
-        aria-label="Top view of the sanding jig: base board, rail, sliding sanding block, 45 degree stop and a frame piece"
+        aria-label="Top view of the sanding jig: base board, rail, sliding sanding block, V-shaped stop, and a frame side shown in its two positions"
       >
-        <rect class="waste" x="40" y="40" width="470" height="300" rx="3"></rect>
-        <rect class="wood" x="40" y="58" width="470" height="24"></rect>
-        <circle class="steel" cx="80" cy="70" r="4"></circle>
-        <circle class="steel" cx="275" cy="70" r="4"></circle>
-        <circle class="steel" cx="470" cy="70" r="4"></circle>
-        <rect class="wood" x="250" y="82" width="240" height="56"></rect>
-        <rect class="grit" x="250" y="135" width="240" height="5"></rect>
-        <path class="arrow" d="M262 110 H478"></path>
-        <polygon class="arrowhead" points="256,110 268,104 268,116"></polygon>
-        <polygon class="arrowhead" points="484,110 472,104 472,116"></polygon>
-        <polygon class="wood" points="300,140 380,140 230,290 150,290"></polygon>
-        <text class="tb" x="254" y="222" text-anchor="middle">piece</text>
-        <polygon
-          class="wood"
-          points="376,146 448,146 448,290 232,290"
-          opacity=".9"></polygon>
-        <circle class="steel" cx="420" cy="190" r="4"></circle>
-        <circle class="steel" cx="420" cy="262" r="4"></circle>
-        <path class="arrow" d="M160 215 L198 253"></path>
-        <polygon
-          class="arrowhead"
-          points="206,261 202.2,248.8 193.8,257.2"></polygon>
-        <text class="t" x="100" y="75">rail, screwed down</text>
-        <text class="t" x="518" y="104">sanding block</text>
-        <text class="tm" x="518" y="120">slides along the rail</text>
-        <text class="tc" x="518" y="148">sandpaper glued to this face</text>
-        <text class="t" x="518" y="214">45° stop, screwed down</text>
-        <text class="tm" x="518" y="230">cut its face at exactly 45°</text>
-        <text class="t" x="60" y="178">press the piece</text>
-        <text class="t" x="60" y="194">against the stop</text>
-        <text class="tm" x="60" y="320">base board, about 40 × 25 cm</text>
-        <text class="tm" x="275" y="28" text-anchor="middle">seen from above</text>
+        <rect class="waste" x="40" y="40" width="440" height="300" rx="3"></rect>
+        <rect class="wood" x="40" y="58" width="440" height="22"></rect>
+        <circle class="steel" cx="60" cy="69" r="4"></circle>
+        <circle class="steel" cx="280" cy="69" r="4"></circle>
+        <circle class="steel" cx="460" cy="69" r="4"></circle>
+        <rect class="wood" x="160" y="80" width="290" height="50"></rect>
+        <rect class="grit" x="160" y="130" width="290" height="5"></rect>
+        <path class="arrow" d="M178 105 H432"></path>
+        <polygon class="arrowhead" points="166,105 178,99 178,111"></polygon>
+        <polygon class="arrowhead" points="444,105 432,99 432,111"></polygon>
+        <polygon class="sheet" points="305,142 422,259 188,259"></polygon>
+        <circle class="steel" cx="305" cy="200" r="4"></circle>
+        <circle class="steel" cx="305" cy="235" r="4"></circle>
+        <polygon class="wood" points="312,135 255,135 156,234 156,291"></polygon>
+        <polygon class="rest" points="298,135 355,135 454,234 454,291"></polygon>
+        <path class="arrow" d="M295 152 L305 162 L315 152"></path>
+        <text class="t" x="90" y="74">rail, screwed down</text>
+        <text class="t" x="500" y="100">sanding block</text>
+        <text class="tm" x="500" y="116">slides along the rail</text>
+        <text class="tc" x="500" y="140">sandpaper glued to this face</text>
+        <text class="t" x="500" y="190">V stop, screwed down</text>
+        <text class="tm" x="500" y="206">a factory 90° corner,</text>
+        <text class="tm" x="500" y="222">aimed at the sandpaper</text>
+        <text class="t" x="500" y="262">right end</text>
+        <text class="tm" x="500" y="278">same piece turned around,</text>
+        <text class="tm" x="500" y="294">against the right face</text>
+        <text class="t" x="55" y="175">left end</text>
+        <text class="tm" x="55" y="191">against the left face</text>
+        <text class="tm" x="60" y="325">base board, about 40 × 25 cm</text>
+        <text class="tm" x="260" y="28" text-anchor="middle">seen from above</text>
       </svg>
       <p class="cap">
-        The frame piece lies face up with its long edge against the 45° stop and
-        the mitre just touching the sandpaper. Slide the block back and forth.
-        It can only move in a straight line, so the mitre stays flat.
+        Each frame side lies face up with its long outer edge against the V.
+        Sand its left end against the left face. Then turn it around and sand
+        its right end against the right face (dashed). The block can only move
+        in a straight line, so the mitre stays flat.
       </p>
     </div>
 
@@ -93,6 +93,44 @@ const tool = TOOLS.find((t) => t.slug === 'mitre-sanding-jig')!;
       </p>
     </div>
 
+    <Jig3D />
+
+    <h2>Why the stop is a V</h2>
+    <p>
+      A single 45° stop would have to be exactly 45°, and you would need an
+      accurate mitre to make one. The V avoids that problem. Its two faces meet
+      at 90°, and each face sits at about 45° to the sandpaper. The left end of
+      every piece is sanded on the left face, and the right end on the right
+      face.
+    </p>
+    <p>
+      If the V points slightly off center, one face gives 45.5° and the other
+      gives 44.5°. Every corner of the frame joins a left end to a right end, so
+      the two errors cancel and the corner closes at 90°. Only the 90° between
+      the two faces must be exact, and the factory corner of a sheet of MDF,
+      plywood or particleboard already is.
+    </p>
+
+    <div class="fig small">
+      <svg
+        viewBox="0 0 440 260"
+        role="img"
+        aria-label="A frame corner: a 45 degrees plus delta end meets a 45 degrees minus delta end, and the corner is still 90 degrees"
+      >
+        <polygon class="wood" points="50,60 400,60 400,110 110,110"></polygon>
+        <polygon class="wood" points="60,68 110,110 110,240 60,240"></polygon>
+        <text class="t" x="160" y="92">45° + δ</text>
+        <text class="t" x="125" y="170">45° − δ</text>
+        <text class="tm" x="125" y="190">corner still exactly 90°</text>
+        <text class="tm" x="125" y="215">angles exaggerated</text>
+        <text class="tm" x="44" y="44">small step: sand it flush</text>
+      </svg>
+      <p class="cap">
+        An error leaves only a small step at the outer corner. For half a degree
+        on 40 mm moulding, the step is under 1 mm.
+      </p>
+    </div>
+
     <h2>Making it</h2>
     <ol class="steps">
       <li>
@@ -101,9 +139,10 @@ const tool = TOOLS.find((t) => t.slug === 'mitre-sanding-jig')!;
       </li>
       <li>
         <strong>Sanding block:</strong> a straight, square piece of wood about
-        5 × 5 × 20 cm. Two offcuts of 4 × 2 cm wood glued face to face work
-        well. Glue 120-grit sandpaper to one side with spray adhesive or
-        double-sided tape, wrapped flush to the bottom edge.
+        5 × 5 × 30 cm. Two offcuts of 5 × 2.5 cm wood glued face to face work
+        well. It must be long enough to cover both piece ends plus a stroke.
+        Glue 120-grit sandpaper to one side with spray adhesive or double-sided
+        tape, wrapped flush to the bottom edge.
       </li>
       <li>
         <strong>Rail:</strong> a straight strip, such as a 10 × 10 mm stick or a
@@ -111,27 +150,75 @@ const tool = TOOLS.find((t) => t.slug === 'mitre-sanding-jig')!;
         smoothly against it without wobbling.
       </li>
       <li>
-        <strong>45° stop:</strong> cut a 45° end on a wood offcut with a mitre
-        box or mitre saw, so it matches your saw's angle exactly. Position it so
-        a frame piece pressed against it presents its mitre flat to the
-        sandpaper, with the stop itself just clear of the block's path. Screw it
-        down.
+        <strong>V stop:</strong> find a factory corner on a sheet of MDF,
+        plywood or particleboard, such as an old shelf. Check it with a square,
+        and pick one with a clean, sharp point. Mark 15 cm from the corner
+        along each edge and cut straight between the marks. That cut sits at
+        the back, so it does not need to be neat.
+      </li>
+      <li>
+        <strong>Fixing the stop:</strong> point the corner at the sandpaper, 1
+        to 2 mm clear of the block's path, with each face at about 45° to it.
+        Screw it down with pilot holes, at least 2 to 3 cm from the point and
+        from both faces. An 18 mm board suits moulding up to about 25 mm tall.
       </li>
     </ol>
+    <p>
+      The outside corner of a machined aluminium square, such as an L-shaped
+      clamping square, also works as the stop.
+    </p>
+
+    <h2>Sandpaper</h2>
+    <p>
+      Use 120 grit for most of the work. It removes enough to correct a saw cut
+      and leaves a mitre smooth enough to glue well. If your saw cuts are rough
+      or off by more than about 1 mm, start with 80 grit and finish with 120.
+      For a final fit on fine hardwoods such as maple or cherry, use 150 or 180.
+      Finer paper clogs fast on resinous wood like pine, so stay at 120 there.
+    </p>
+    <p>
+      To keep two grits ready, glue a different grit on two opposite sides of
+      the block and turn it over to change. Both sanding faces must be at 90°
+      to the base, so check each one with a square.
+    </p>
+    <p>
+      Aluminium oxide paper lasts longest, and cloth-backed or self-adhesive
+      rolls are the most durable. Glue it down flat, with no bubbles or
+      wrinkles, because a bump under the paper rounds the mitre. Replace it
+      when it clogs or stops cutting. Worn paper makes you push harder, and
+      that tilts the piece.
+    </p>
 
     <h2>Using it</h2>
+    <p>
+      Before you start, lay the four pieces side by side, face up, and draw a
+      large pencil triangle across them. It shows the face side, the
+      orientation and the order at a glance.
+    </p>
+    <p>
+      Lay each piece face up with its long outer edge against the V. Sand its
+      left end on the left face. Then turn it around, still face up, and sand
+      its right end on the right face. Never turn a piece face down. Its ends
+      then land on the wrong faces, and the errors no longer cancel.
+    </p>
     <p>
       Press the piece firmly against the stop with its mitre just touching the
       sandpaper. Slide the block along the rail a few times, then check the
       length. Each pass removes very little, so you can correct a piece by a
-      fraction of a millimetre. To make two matching pieces, sand the longer one
-      until both measure the same.
+      fraction of a millimetre. Sand opposite sides as pairs: sand the longer
+      one until both measure the same.
     </p>
     <p>
-      If a corner still shows a gap at the inside or outside, put a strip of
-      paper or thin card between the piece and the stop, near one end. That
-      tilts the angle very slightly. Test on the dry-fitted frame and add or
-      remove card until the corner closes.
+      Long sides hang well past the base. Put a scrap of the same thickness as
+      the base under the far end, so the piece lies flat while you sand.
+    </p>
+    <p>
+      After a dry fit, mark each corner so you glue the frame up in the same
+      order. If all four corners show a gap at the inside, or all four at the
+      outside, the corner of the V is not quite 90°. Put a strip of paper or
+      thin card between the piece and one face of the V, near one end. That
+      changes the angle of that face very slightly. Test on the dry-fitted
+      frame and add or remove card until the corners close.
     </p>
 
     <p class="tool-more">

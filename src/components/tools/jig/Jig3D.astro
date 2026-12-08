@@ -1,0 +1,82 @@
+---
+import '../three/viewer.css';
+---
+
+<div class="tool-3d" data-jig-3d-root>
+  <button type="button" class="view-3d" data-view-3d aria-expanded="false" aria-controls="jig-3d">View in 3D</button>
+  <p class="hint" data-load-error role="alert" hidden>The 3D view could not load. Reload the page to try again.</p>
+  <div id="jig-3d" class="viewer" data-jig-3d hidden>
+    <p class="fallback" data-fallback hidden>Your browser cannot show 3D here, so the drawings above are the whole guide.</p>
+    <div class="stage" data-stage>
+      <div class="labels" data-labels aria-hidden="true"></div>
+      <p class="nudge" data-nudge aria-hidden="true"></p>
+    </div>
+    <div class="controls">
+      <button type="button" class="reset" data-turn>Turn the piece around</button>
+      <label class="check">
+        <input type="checkbox" data-slide />
+        <span>Slide the sanding block</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" data-show-labels checked />
+        <span>Show labels</span>
+      </label>
+      <button type="button" class="reset" data-reset>Reset view</button>
+    </div>
+    <p class="hint" data-status aria-live="polite"></p>
+    <p class="hint">
+      <span class="mouse">Drag to turn it, right-drag to move it, <span data-mod>Ctrl</span> + scroll or pinch to zoom.</span>
+      <span class="touch">Use two fingers: drag to turn it, pinch to zoom.</span>
+    </p>
+  </div>
+</div>
+
+<script>
+  import type { JigViewer } from './viewer';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-jig-3d-root]')) {
+    const button = root.querySelector<HTMLButtonElement>('[data-view-3d]')!;
+    const panel = root.querySelector<HTMLElement>('[data-jig-3d]')!;
+    const loadError = root.querySelector<HTMLElement>('[data-load-error]')!;
+    let viewer: JigViewer | null = null;
+
+    const setOpen = (open: boolean) => {
+      panel.hidden = !open;
+      button.textContent = open ? 'Hide 3D view' : 'View in 3D';
+      button.setAttribute('aria-expanded', String(open));
+    };
+    const close = () => {
+      viewer?.dispose();
+      viewer = null;
+      setOpen(false);
+    };
+    const open = async () => {
+      button.disabled = true;
+      loadError.hidden = true;
+      try {
+        const { openJigViewer } = await import('./viewer');
+        panel.hidden = false;
+        viewer = openJigViewer(panel);
+        setOpen(true);
+      } catch (error) {
+        close();
+        loadError.hidden = false;
+        console.error(error);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    button.addEventListener('click', () => (panel.hidden ? open() : close()));
+  }
+</script>
+
+<style>
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .check input {
+    accent-color: var(--color-hover);
+  }
+</style>
