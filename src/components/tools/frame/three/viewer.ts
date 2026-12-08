@@ -1,18 +1,7 @@
-import {
-  DirectionalLight,
-  HemisphereLight,
-  Mesh,
-  PMREMGenerator,
-  PerspectiveCamera,
-  Raycaster,
-  Scene,
-  Vector3,
-  WebGLRenderer,
-} from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Mesh, Raycaster, Vector3 } from 'three';
 import type { FramePlan } from '../../../../utils/frame/plan';
-import { fitDistance, hasWebGL, pageFriendlyControls, readColors } from '../../three/common';
+import { readColors } from '../../three/common';
+import { createStage, placeTag, showTag, type LabelTag } from '../../three/stage';
 import {
   buildFrameModel,
   createMaterials,
@@ -36,9 +25,6 @@ const REFIT = 0.15;
 const REFIT_MS = 400;
 const PAD = 6;
 const GAP = 3;
-/** Pixels kept clear between the fitted model and each edge of the stage. */
-const MARGIN = 12;
-const SVG = 'http://www.w3.org/2000/svg';
 
 const VARS: Record<keyof Palette, string> = {
   wood: '--wood',
@@ -81,88 +67,51 @@ async function readPicture(file: File): Promise<HTMLCanvasElement> {
 
 /** Shows the frame in 3D inside root, or the fallback sentence when WebGL is missing. */
 export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer | null {
-  const stage = root.querySelector<HTMLElement>('[data-stage]')!;
-  const labelBox = root.querySelector<HTMLElement>('[data-labels]')!;
   const slider = root.querySelector<HTMLInputElement>('[data-explode]')!;
   const cutBox = root.querySelector<HTMLInputElement>('[data-cut]')!;
   const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
-  const fallback = root.querySelector<HTMLElement>('[data-fallback]')!;
   const order = root.querySelector<HTMLElement>('[data-order]')!;
   const pictureInput = root.querySelector<HTMLInputElement>('[data-picture]')!;
   const pickLabel = root.querySelector<HTMLElement>('[data-pick-label]')!;
   const sample = root.querySelector<HTMLButtonElement>('[data-sample]')!;
   const pictureError = root.querySelector<HTMLElement>('[data-picture-error]')!;
 
-  const show = (supported: boolean) => {
-    for (const el of Array.from(root.children) as HTMLElement[]) el.hidden = supported === (el === fallback);
-  };
-  let renderer: WebGLRenderer;
-  try {
-    if (!hasWebGL()) throw new Error('No WebGL');
-    renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: true });
-  } catch {
-    show(false);
-    return null;
-  }
-  show(true);
-
-  const events = new AbortController();
-  const { signal } = events;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0x000000, 0);
-  renderer.localClippingEnabled = true;
-  const canvas = renderer.domElement;
-  canvas.setAttribute('role', 'img');
-  stage.prepend(canvas);
-
-  const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, 0.04);
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = environment.texture;
-  scene.environmentIntensity = 0.5;
-
-  const camera = new PerspectiveCamera(FOV, 4 / 3, 5, 50000);
-  scene.add(camera);
-  scene.add(new HemisphereLight(0xffffff, 0x6a6458, 0.5));
-  const sun = new DirectionalLight(0xffffff, 1.3);
-  sun.position.set(-0.6, 1, 0.4);
-  camera.add(sun);
-
   const materials = createMaterials();
   const colorize = () => materials.colorize(readPalette(root));
+  const view = createStage(root, {
+    fov: FOV,
+    near: 5,
+    far: 50000,
+    touchHint: 'Use two fingers to move the frame',
+    renderer: { stencil: true },
+    draw,
+    colorize,
+  });
+  if (!view) {
+    materials.dispose();
+    return null;
+  }
+  const { stage, canvas, renderer, scene, camera, controls, labelBox, signal, requestDraw } = view;
+  renderer.localClippingEnabled = true;
   colorize();
 
-  const controls = new OrbitControls(camera, canvas);
-  pageFriendlyControls(root, stage, controls, 'Use two fingers to move the frame', signal);
-
   let model: FrameModel | null = null;
-  let tags: Array<{ el: HTMLElement; line: SVGLineElement; dot: SVGCircleElement }> = [];
+  let tags: LabelTag[] = [];
   let side = 1;
   let fitted = 0;
   let refitTimer = 0;
-  let frameRequest = 0;
   const amount = () => Number(slider.value);
 
   /** Pixels the model is moved away from the label column, so the labels cover less of it. */
   let shift = 0;
-  function draw() {
-    frameRequest = 0;
-    controls.update();
+  function draw(render: () => void) {
     if (shift) camera.setViewOffset(stage.clientWidth, stage.clientHeight, shift, 0, stage.clientWidth, stage.clientHeight);
     else camera.clearViewOffset();
-    renderer.render(scene, camera);
+    render();
     const wanted = placeLabels();
-    if (Math.abs(wanted - shift) > 0.5) {
-      shift = wanted;
-      requestDraw();
-    }
-  }
-
-  function requestDraw() {
-    if (!frameRequest) frameRequest = requestAnimationFrame(draw);
+    if (Math.abs(wanted - shift) <= 0.5) return false;
+    shift = wanted;
+    return true;
   }
 
   const point = new Vector3();
@@ -211,7 +160,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
       );
       const end = tiers.flat().find((e) => inView(e.p, k)) ?? tiers.flat().at(0);
       const tag = tags[k];
-      for (const el of [tag.el, tag.line, tag.dot]) el.style.visibility = end ? '' : 'hidden';
+      showTag(tag, !!end);
       return end ? [{ tag, end, height: tag.el.offsetHeight }] : [];
     });
     shown.sort((a, b) => a.end.y - b.end.y);
@@ -246,13 +195,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
 
     shown.forEach(({ tag, end }, k) => {
       const [, start] = leader(k);
-      tag.el.style.transform = `translate(${left}px, ${tops[slot[k]]}px)`;
-      tag.line.setAttribute('x1', String(start.x));
-      tag.line.setAttribute('y1', String(start.y));
-      tag.line.setAttribute('x2', String(end.x));
-      tag.line.setAttribute('y2', String(end.y));
-      tag.dot.setAttribute('cx', String(end.x));
-      tag.dot.setAttribute('cy', String(end.y));
+      placeTag(tag, left, tops[slot[k]], start, end);
     });
     return shown.length ? side * opacity * labelShift(width, w) : 0;
   }
@@ -264,13 +207,8 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
   function fit(direction: Vector3) {
     if (!model) return;
     fitted = model.radius;
-    const w = stage.clientWidth || 4;
-    const h = stage.clientHeight || 3;
     const labelWidth = Math.max(0, ...tags.map((tag) => tag.el.offsetWidth));
-    const tanY = Math.tan(((FOV / 2) * Math.PI) / 180);
-    const roomX = Math.max(0.3, 1 - (2 * (MARGIN + labelShift(labelWidth, w))) / w);
-    const roomY = Math.max(0.3, 1 - (2 * MARGIN) / h);
-    const distance = fitDistance(model.extent, direction, tanY * (w / h) * roomX, tanY * roomY);
+    const distance = view!.distanceToFit(model.extent, direction, labelShift(labelWidth, stage.clientWidth || 4));
     controls.minDistance = fitted * 0.2;
     controls.maxDistance = distance * 3;
     controls.target.set(0, 0, 0);
@@ -291,17 +229,7 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     canvas.setAttribute('aria-label', model.description);
     order.textContent = `From the front: ${model.layers.map((layer) => layer.name).join(', ')}.`;
 
-    const svg = document.createElementNS(SVG, 'svg');
-    tags = model.layers.map((layer) => {
-      const el = document.createElement('span');
-      el.textContent = layer.name;
-      const line = document.createElementNS(SVG, 'line');
-      const dot = document.createElementNS(SVG, 'circle');
-      dot.setAttribute('r', '2.5');
-      svg.append(line, dot);
-      return { el, line, dot };
-    });
-    labelBox.replaceChildren(svg, ...tags.map((tag) => tag.el));
+    tags = view!.labelTags(model.layers.map((layer) => layer.name));
 
     solids = [];
     owner.clear();
@@ -325,20 +253,8 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     requestDraw();
   }
 
-  function resize() {
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    requestDraw();
-  }
-
   build(plan);
-  resize();
 
-  controls.addEventListener('change', requestDraw);
   slider.addEventListener(
     'input',
     () => {
@@ -363,32 +279,33 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
     sample.hidden = !image;
     requestDraw();
   };
+  let pictureRequest = 0;
   pictureInput.addEventListener(
     'change',
     async () => {
       const file = pictureInput.files?.[0];
       pictureInput.value = '';
       if (!file) return;
+      const request = ++pictureRequest;
       try {
         const image = await readPicture(file);
-        if (signal.aborted) return;
+        if (signal.aborted || request !== pictureRequest) return;
         pictureError.hidden = true;
         showPicture(image);
       } catch {
-        pictureError.hidden = false;
+        if (request === pictureRequest) pictureError.hidden = false;
       }
     },
     { signal },
   );
-  sample.addEventListener('click', () => showPicture(null), { signal });
-
-  const sizes = new ResizeObserver(resize);
-  sizes.observe(stage);
-  const theme = new MutationObserver(() => {
-    colorize();
-    requestDraw();
-  });
-  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  sample.addEventListener(
+    'click',
+    () => {
+      pictureRequest++;
+      showPicture(null);
+    },
+    { signal },
+  );
 
   return {
     update(next) {
@@ -396,20 +313,10 @@ export function openFrameViewer(root: HTMLElement, plan: FramePlan): FrameViewer
       requestDraw();
     },
     dispose() {
-      cancelAnimationFrame(frameRequest);
       clearTimeout(refitTimer);
-      events.abort();
-      sizes.disconnect();
-      theme.disconnect();
-      controls.removeEventListener('change', requestDraw);
-      controls.dispose();
+      view.dispose();
       model?.dispose();
       materials.dispose();
-      environment.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      canvas.remove();
-      labelBox.replaceChildren();
       order.textContent = '';
       pickLabel.textContent = 'Use your own picture';
       sample.hidden = true;

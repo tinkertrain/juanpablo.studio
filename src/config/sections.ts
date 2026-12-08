@@ -85,12 +85,15 @@ export function categoryLabel(category: string): string {
     .join(' ');
 }
 
+// URLs end in a slash because that is what the host serves. Without it,
+// every internal link costs a redirect.
+
 export function sectionUrl(section: Section): string {
-  return `/${section.slug}`;
+  return `/${section.slug}/`;
 }
 
 export function categoryUrl(section: Section, category: string): string {
-  return `/${section.slug}/${category}`;
+  return `/${section.slug}/${category}/`;
 }
 
 export function paintingUrl(
@@ -99,9 +102,9 @@ export function paintingUrl(
   category?: string,
 ): string {
   if (section.hasCategories && category) {
-    return `/${section.slug}/${category}/${id}`;
+    return `/${section.slug}/${category}/${id}/`;
   }
-  return `/${section.slug}/${id}`;
+  return `/${section.slug}/${id}/`;
 }
 
 export function filterPaintings<T extends { data: { category?: string } }>(

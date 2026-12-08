@@ -5,7 +5,7 @@ import { USEFUL_LEFTOVER, cutSVG, mitreBoxSVG, sawSVG, stockLayoutSVG, trimSVG }
 import { foldSVG, frontSVG, pieceSVG, pinSVG } from '../svg/frame';
 import { fig, hasGlass, isSlat, isSquare, noun, plural, stockName, stockTitle, units } from './summary';
 
-const JIG_URL = `${TOOLS_URL}/mitre-sanding-jig`;
+const JIG_URL = `${TOOLS_URL}mitre-sanding-jig/`;
 
 const round5 = (mm: number) => Math.round(mm / 5) * 5;
 

@@ -1,12 +1,37 @@
-import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, TOUCH, Vector2, Vector3 } from 'three';
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  PMREMGenerator,
+  ShapeUtils,
+  TOUCH,
+  Vector2,
+  Vector3,
+  type Scene,
+  type WebGLRenderer,
+  type WebGLRenderTarget,
+} from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-export function hasWebGL(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
-  }
+/**
+ * Soft room lighting, baked into a texture on the GPU. three does not bake it
+ * again after a lost WebGL context, so the viewer calls `rebuild` when the
+ * context comes back.
+ */
+export function roomEnvironment(renderer: WebGLRenderer, scene: Scene) {
+  let target: WebGLRenderTarget | null = null;
+  const rebuild = () => {
+    const pmrem = new PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    target?.dispose();
+    target = pmrem.fromScene(room, 0.04);
+    room.dispose();
+    pmrem.dispose();
+    scene.environment = target.texture;
+  };
+  rebuild();
+  return { rebuild, dispose: () => target?.dispose() };
 }
 
 /** Resolves CSS custom properties, which are often color-mix(), to colors three can use. */

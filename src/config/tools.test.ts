@@ -7,7 +7,7 @@ describe('tools config', () => {
   });
 
   it('builds tool URLs', () => {
-    expect(toolUrl(TOOLS[0])).toBe('/tools/frame');
+    expect(toolUrl(TOOLS[0])).toBe('/tools/frame/');
   });
 
   it('recognises the tools index and its pages', () => {

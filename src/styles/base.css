@@ -71,7 +71,9 @@ button {
  */
 
 body {
-  overflow-x: hidden;
+  /* clip, not hidden: hidden turns body into a scroll container, and then
+     position: sticky has nothing to stick to. */
+  overflow-x: clip;
   margin: 0;
   background: var(--color-bg);
   color: var(--color-base);
@@ -89,7 +91,7 @@ body {
 
 ::selection {
   text-shadow: none;
-  background: var(--quin-rose);
+  background: var(--color-accent);
   color: #fff;
 }
 
@@ -102,6 +104,45 @@ a {
 a:hover {
   text-decoration: underline;
   transition: 0.2s ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-hover);
+  outline-offset: 2px;
+}
+
+.visually-hidden:not(:focus):not(:active) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 10000;
+  padding: 0.8rem 1.2rem;
+  background: var(--color-bg);
+  border-radius: var(--radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 b,

@@ -30,6 +30,9 @@ const href = (p: Props['paintings'][number]) => {
   return paintingUrl(home, p.id, p.data.category);
 };
 
+/** Roughly the first screenful, which should not wait for lazy loading. */
+const EAGER_COUNT = 3;
+
 const BIG_WIDTH_CM = 100;
 const isBig = (p: Props['paintings'][number]) => (p.data.width ?? 0) >= BIG_WIDTH_CM;
 
@@ -56,6 +59,7 @@ const rowSpans = (p: Props['paintings'][number]) => {
         <a
           href={sectionUrl(section)}
           class={`gallery-chip ${activeCategory ? '' : 'is-active'}`}
+          aria-current={activeCategory ? undefined : 'page'}
         >
           All
         </a>
@@ -63,6 +67,7 @@ const rowSpans = (p: Props['paintings'][number]) => {
           <a
             href={categoryUrl(section, cat)}
             class={`gallery-chip ${activeCategory === cat ? 'is-active' : ''}`}
+            aria-current={activeCategory === cat ? 'page' : undefined}
           >
             {categoryLabel(cat)}
           </a>
@@ -74,7 +79,7 @@ const rowSpans = (p: Props['paintings'][number]) => {
       <p class="gallery-empty">No pieces here yet.</p>
     ) : (
       <div class="masonry">
-        {paintings.map((p) => (
+        {paintings.map((p, i) => (
           <a
             class:list={['masonry-item', { 'is-big': isBig(p) }]}
             href={href(p)}
@@ -87,7 +92,8 @@ const rowSpans = (p: Props['paintings'][number]) => {
               sizes={isBig(p)
                 ? '(max-width: 980px) 100vw, 66vw'
                 : '(max-width: 480px) 100vw, (max-width: 980px) 50vw, 33vw'}
-              loading="lazy"
+              loading={i < EAGER_COUNT ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : undefined}
             />
           </a>
         ))}

@@ -14,6 +14,10 @@ const encodedEmail = email ? Buffer.from(email).toString('base64') : null;
 ---
 
 <Layout title={title} description="Painter, urban sketcher, plein air artist">
+  {background && (
+    <link slot="head" rel="preload" as="image" href={background} fetchpriority="high" />
+  )}
+  <h1 class="visually-hidden">Juan Pablo Lomelí Díaz</h1>
   <section
     class:list={['home', { 'has-hero': background }]}
     style={background ? `--home-bg: url(${background})` : undefined}
@@ -23,7 +27,7 @@ const encodedEmail = email ? Buffer.from(email).toString('base64') : null;
 
       <div class="home-contact">
         {encodedEmail && (
-          <span>👋</span><a class="home-link" id="home-email" data-e={encodedEmail} href="#">
+          <span aria-hidden="true">👋</span><a class="home-link" id="home-email" data-e={encodedEmail} href="#">
             Email
           </a>
         )}

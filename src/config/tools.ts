@@ -1,4 +1,4 @@
-export const TOOLS_URL = '/tools';
+export const TOOLS_URL = '/tools/';
 
 export type Tool = {
   slug: string;
@@ -22,9 +22,9 @@ export const TOOLS: Tool[] = [
 ];
 
 export function toolUrl(tool: Tool): string {
-  return `${TOOLS_URL}/${tool.slug}`;
+  return `${TOOLS_URL}${tool.slug}/`;
 }
 
 export function isToolsPath(pathname: string): boolean {
-  return pathname === TOOLS_URL || pathname.startsWith(`${TOOLS_URL}/`);
+  return pathname === '/tools' || pathname.startsWith(TOOLS_URL);
 }

@@ -43,6 +43,7 @@ const bordersOf = (i: FrameInputs) => BORDERS.map((key) => i[key]).join();
 
 /** Wait after the last change before writing the URL and storage. */
 const SAVE_DELAY = 300;
+const ANNOUNCE_DELAY = 700;
 
 const NAMES: Record<string, string> = {
   panel: 'Panel',
@@ -96,6 +97,8 @@ export function initFrameTool(root: HTMLElement): () => void {
     inputs.map((input) => [input, root.querySelector<HTMLElement>(`[data-error="${keyOf(input)}"]`)!]),
   );
   const messages = root.querySelector<HTMLElement>('#frame-messages')!;
+  const announcer = root.querySelector<HTMLElement>('[data-announce]');
+  let announceTimer = 0;
   const output = root.querySelector<HTMLElement>('[data-output]')!;
   const printLine = root.querySelector<HTMLElement>('[data-print]');
   const parts = root.querySelector<HTMLElement>('[data-parts]')!;
@@ -174,7 +177,9 @@ export function initFrameTool(root: HTMLElement): () => void {
     const all = [...notes, ...found].map((m) =>
       m.level === 'error' && m.field ? { ...m, text: `<strong>${labelFor(m.field, state.profile)}.</strong> ${m.text}` } : m,
     );
-    messages.innerHTML = renderMessages(all);
+    const html = renderMessages(all);
+    if (messages.innerHTML !== html) messages.innerHTML = html;
+    announce(all.filter((m) => m.level === 'error').length);
 
     const fieldErrors = new Map<NumericKey, string[]>();
     for (const m of [...notes, ...found]) {
@@ -194,6 +199,21 @@ export function initFrameTool(root: HTMLElement): () => void {
         input.setAttribute('aria-describedby', hint);
       }
     }
+  }
+
+  /**
+   * One short sentence once typing pauses. Announcing the results themselves
+   * would read the whole summary, and its interim errors, on every keystroke.
+   */
+  function announce(errors: number) {
+    if (!('ready' in root.dataset)) return; // nothing to announce on page load
+    clearTimeout(announceTimer);
+    announceTimer = window.setTimeout(() => {
+      if (!announcer) return;
+      announcer.textContent = errors
+        ? `${errors} ${errors === 1 ? 'problem' : 'problems'} to fix.`
+        : 'Results updated.';
+    }, ANNOUNCE_DELAY);
   }
 
   function showOutput() {
@@ -320,6 +340,7 @@ export function initFrameTool(root: HTMLElement): () => void {
 
   return () => {
     flush();
+    clearTimeout(announceTimer);
     controller.abort();
     view3d.dispose();
   };
