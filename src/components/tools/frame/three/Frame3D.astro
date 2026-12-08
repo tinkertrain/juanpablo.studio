@@ -1,49 +1,37 @@
 ---
-import '../../three/viewer.css';
+import Viewer3D from '../../three/Viewer3D.astro';
 ---
 
-<div class="tool-3d">
-  <button type="button" class="view-3d" data-view-3d aria-expanded="false" aria-controls="frame-3d">View in 3D</button>
-  <p class="hint" data-load-error role="alert" hidden>The 3D view could not load. Reload the page to try again.</p>
-  <div id="frame-3d" class="viewer" data-frame-3d hidden>
-    <p class="fallback" data-fallback hidden>Your browser cannot show 3D here, so the drawings above are the whole guide.</p>
-    <div class="stage" data-stage>
-      <div class="labels" data-labels aria-hidden="true"></div>
-      <p class="nudge" data-nudge aria-hidden="true"></p>
-    </div>
-    <div class="controls">
-      <label class="explode">
-        <span>Separate the layers</span>
-        <input type="range" min="0" max="1" step="0.01" value="0" data-explode />
+<Viewer3D id="frame-3d" data-frame-3d>
+  <Fragment slot="controls">
+    <label class="explode">
+      <span>Separate the layers</span>
+      <input type="range" min="0" max="1" step="0.01" value="0" data-explode />
+    </label>
+    <button type="button" class="reset" data-reset>Reset view</button>
+    <label class="cut">
+      <input type="checkbox" data-cut />
+      <span>Cut away a corner</span>
+    </label>
+    <div class="picture">
+      <label class="reset pick">
+        <input type="file" accept="image/*" data-picture />
+        <span data-pick-label>Use your own picture</span>
       </label>
-      <button type="button" class="reset" data-reset>Reset view</button>
-      <label class="cut">
-        <input type="checkbox" data-cut />
-        <span>Cut away a corner</span>
-      </label>
-      <div class="picture">
-        <label class="reset pick">
-          <input type="file" accept="image/*" data-picture />
-          <span data-pick-label>Use your own picture</span>
-        </label>
-        <button type="button" class="reset" data-sample hidden>Back to the sample painting</button>
-        <p class="hint error" data-picture-error role="alert" hidden>That file could not be opened as a picture.</p>
-      </div>
+      <button type="button" class="reset" data-sample hidden>Back to the sample painting</button>
+      <p class="hint error" data-picture-error role="alert" hidden>That file could not be opened as a picture.</p>
     </div>
-    <p class="hint">Your picture stays on this device. Nothing is uploaded or saved.</p>
-    <p class="hint" data-order></p>
-    <p class="hint">
-      <span class="mouse">Drag to turn it, right-drag to move it, <span data-mod>Ctrl</span> + scroll or pinch to zoom.</span>
-      <span class="touch">Use two fingers: drag to turn it, pinch to zoom.</span>
-    </p>
-  </div>
-</div>
+  </Fragment>
+  <p class="hint">Your picture stays on this device. Nothing is uploaded or saved.</p>
+  <p class="hint" data-order></p>
+</Viewer3D>
 
 <style>
-  :global(.parts[data-stale]) .viewer {
+  /* The viewer and its labels are Viewer3D's markup, out of reach of scoped styles. */
+  :global(.parts[data-stale] [data-frame-3d] .viewer) {
     opacity: 0.4;
   }
-  .labels {
+  :global([data-frame-3d] .labels) {
     opacity: 0;
   }
   .explode {

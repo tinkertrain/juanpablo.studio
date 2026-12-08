@@ -8,12 +8,15 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
+The project needs Node 24 (`.nvmrc`). Run `npm run check` (type check and
+tests) before committing.
+
 ## Images
 
 Artwork lives in `src/assets/img/` and is referenced from frontmatter as
 `/src/assets/img/<file>.jpg`, which `src/utils/images.ts` resolves so Astro can
 emit resized WebP variants. Decap writes that same path (`public_folder` in
-`public/admin/config.yml`).
+`src/config/cms.ts`).
 
 Only images that a CSS `url()` or an absolute social URL needs stay in
 `public/img/`; those cannot go through the image pipeline.
@@ -25,6 +28,14 @@ CMS can display saved artwork.
 
 `npm run compress` re-encodes originals from `raw-images/` into
 `src/assets/img/`.
+
+## CMS
+
+Decap's configuration is built from `src/config/sections.ts` in
+`src/config/cms.ts` and served as `/admin/config.yml` (JSON, which is valid
+YAML). Add a section or category in `sections.ts` and the editor picks it up.
+Decap itself loads from unpkg with an integrity hash; bumping its version in
+`public/admin/index.html` means recomputing that hash.
 
 ## Styles
 

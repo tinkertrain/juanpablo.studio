@@ -134,10 +134,11 @@ const html = (render: (p: NonNullable<typeof plan>) => string) => (plan ? render
 
   <p class="frame-print" data-print></p>
 
-  <div id="frame-messages" class="frame-messages" role="status"></div>
+  <div id="frame-messages" class="frame-messages"></div>
+  <p class="visually-hidden" data-announce aria-live="polite"></p>
 
   <div class="frame-out" data-output>
-    <section data-out="summary" aria-live="polite" set:html={html(renderSummary)} />
+    <section data-out="summary" set:html={html(renderSummary)} />
     <section data-out="mat" hidden set:html={html(renderMatSection)} />
     <section data-out="layouts" set:html={html(renderLayouts)} />
     <section data-out="steps" set:html={html(renderSteps)} />

@@ -4,11 +4,7 @@ import Lightbox from '../components/Lightbox.astro';
 import { Image, getImage } from 'astro:assets';
 import { render, type CollectionEntry } from 'astro:content';
 import { resolveImage } from '../utils/images';
-import {
-  type Section,
-  type PaintingCollection,
-  categoryLabel,
-} from '../config/sections';
+import { type Section, type PaintingCollection } from '../config/sections';
 import { ogImagePath } from '../utils/og';
 import { formatSize } from '../utils/size';
 
@@ -19,7 +15,7 @@ interface Props {
 
 const { section, painting } = Astro.props;
 const { Content } = await render(painting);
-const { title, date, location, medium, width, height, category, cover, images } = painting.data;
+const { title, date, location, medium, width, height, cover, images } = painting.data;
 
 const size = formatSize(width, height);
 
@@ -48,7 +44,13 @@ const formattedDate = date
     <div class="painting-layout">
       <div class="painting-main">
         {gallery[0] && (
-          <button class="painting-image" data-index={0} type="button">
+          <button
+            class="painting-image"
+            data-index={0}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`View ${title} full screen`}
+          >
             {/* The 3fr column of a 1280px page, full width once it stacks. */}
             <Image
               src={gallery[0]}
@@ -56,6 +58,7 @@ const formattedDate = date
               widths={[600, 900, 1400]}
               sizes="(max-width: 800px) 100vw, 60vw"
               loading="eager"
+              fetchpriority="high"
             />
           </button>
         )}
@@ -75,7 +78,13 @@ const formattedDate = date
     {gallery.length > 1 && (
       <div class="painting-more">
         {gallery.slice(1).map((src, i) => (
-          <button class="painting-image" data-index={i + 1} type="button">
+          <button
+            class="painting-image"
+            data-index={i + 1}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`View image ${i + 2} of ${title} full screen`}
+          >
             <Image
               src={src}
               alt={`${title} (${i + 2})`}

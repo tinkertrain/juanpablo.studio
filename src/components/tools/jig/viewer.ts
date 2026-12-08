@@ -3,27 +3,20 @@ import {
   BoxGeometry,
   Color,
   CylinderGeometry,
-  DirectionalLight,
   EdgesGeometry,
   ExtrudeGeometry,
   Group,
-  HemisphereLight,
   LineBasicMaterial,
   LineSegments,
   Mesh,
   MeshStandardMaterial,
-  PMREMGenerator,
-  PerspectiveCamera,
-  Scene,
   Shape,
   Vector3,
-  WebGLRenderer,
   type BufferGeometry,
   type Material,
 } from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { fitDistance, hasWebGL, mitredPiece, pageFriendlyControls, readColors, type Point } from '../three/common';
+import { mitredPiece, readColors, type Point } from '../three/common';
+import { createStage, placeTag, showTag } from '../three/stage';
 
 export interface JigViewer {
   dispose(): void;
@@ -43,9 +36,7 @@ const LIFT = 5;
 
 const VIEW = new Vector3(-0.45, 1, 0.95).normalize();
 const FOV = 30;
-const MARGIN = 12;
 const LEADER = 28;
-const SVG = 'http://www.w3.org/2000/svg';
 
 const VARS = {
   wood: '--wood',
@@ -95,55 +86,26 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Shows the sanding jig in 3D inside root, or the fallback sentence when WebGL is missing. */
 export function openJigViewer(root: HTMLElement): JigViewer | null {
-  const stage = root.querySelector<HTMLElement>('[data-stage]')!;
-  const labelBox = root.querySelector<HTMLElement>('[data-labels]')!;
-  const fallback = root.querySelector<HTMLElement>('[data-fallback]')!;
   const turnButton = root.querySelector<HTMLButtonElement>('[data-turn]')!;
   const slideBox = root.querySelector<HTMLInputElement>('[data-slide]')!;
   const labelsBox = root.querySelector<HTMLInputElement>('[data-show-labels]')!;
   const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
   const status = root.querySelector<HTMLElement>('[data-status]')!;
 
-  const show = (supported: boolean) => {
-    for (const el of Array.from(root.children) as HTMLElement[]) el.hidden = supported === (el === fallback);
-  };
-  let renderer: WebGLRenderer;
-  try {
-    if (!hasWebGL()) throw new Error('No WebGL');
-    renderer = new WebGLRenderer({ antialias: true, alpha: true });
-  } catch {
-    show(false);
-    return null;
-  }
-  show(true);
-
-  const events = new AbortController();
-  const { signal } = events;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0x000000, 0);
-  const canvas = renderer.domElement;
-  canvas.setAttribute('role', 'img');
+  const view = createStage(root, {
+    fov: FOV,
+    near: 0.5,
+    far: 2000,
+    touchHint: 'Use two fingers to move the jig',
+    draw,
+    colorize,
+  });
+  if (!view) return null;
+  const { stage, canvas, scene, camera, controls, labelBox, signal, requestDraw } = view;
   canvas.setAttribute(
     'aria-label',
     'The sanding jig in 3D: a base board with a rail at the back, a sanding block that slides along the rail, a V-shaped stop pointing at the sandpaper, and a frame side resting against the stop.',
   );
-  stage.prepend(canvas);
-
-  const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, 0.04);
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = environment.texture;
-  scene.environmentIntensity = 0.5;
-
-  const camera = new PerspectiveCamera(FOV, 4 / 3, 0.5, 2000);
-  scene.add(camera);
-  scene.add(new HemisphereLight(0xffffff, 0x6a6458, 0.5));
-  const sun = new DirectionalLight(0xffffff, 1.3);
-  sun.position.set(-0.6, 1, 0.4);
-  camera.add(sun);
 
   const m = {
     wood: new MeshStandardMaterial({ roughness: 0.7 }),
@@ -155,7 +117,7 @@ export function openJigViewer(root: HTMLElement): JigViewer | null {
     woodLine: new LineBasicMaterial({ transparent: true, opacity: 0.8 }),
     line: new LineBasicMaterial({ transparent: true, opacity: 0.45 }),
   };
-  const colorize = () => {
+  function colorize() {
     const p = readColors(root, VARS, DEFAULT_PALETTE);
     m.wood.color.copy(p.wood);
     m.moulding.color.copy(p.wood).lerp(p.woodEdge, 0.35);
@@ -165,7 +127,7 @@ export function openJigViewer(root: HTMLElement): JigViewer | null {
     m.steel.color.copy(p.steel).lerp(p.ink, 0.4);
     m.woodLine.color.copy(p.woodEdge);
     m.line.color.copy(p.grit);
-  };
+  }
   colorize();
 
   const geometries: BufferGeometry[] = [];
@@ -259,17 +221,7 @@ export function openJigViewer(root: HTMLElement): JigViewer | null {
     { name: 'frame side', object: piece, anchor: new Vector3(0, depth, face / 2) },
     { name: 'base board', object: jig, anchor: new Vector3(0, 0, BASE.d / 2 - 2) },
   ];
-  const svg = document.createElementNS(SVG, 'svg');
-  const tags = parts.map((part) => {
-    const el = document.createElement('span');
-    el.textContent = part.name;
-    const line = document.createElementNS(SVG, 'line');
-    const dot = document.createElementNS(SVG, 'circle');
-    dot.setAttribute('r', '2.5');
-    svg.append(line, dot);
-    return { ...part, el, line, dot };
-  });
-  labelBox.replaceChildren(svg, ...tags.map((tag) => tag.el));
+  const tags = view.labelTags(parts.map((part) => part.name)).map((tag, k) => ({ ...parts[k], ...tag }));
 
   const point = new Vector3();
   function placeLabels() {
@@ -283,30 +235,16 @@ export function openJigViewer(root: HTMLElement): JigViewer | null {
       const x = ((point.x + 1) / 2) * w;
       const y = ((1 - point.y) / 2) * h;
       const visible = point.z < 1 && x >= 0 && x <= w && y >= 0 && y <= h;
-      for (const el of [tag.el, tag.line, tag.dot]) el.style.visibility = visible ? '' : 'hidden';
+      showTag(tag, visible);
       if (!visible) continue;
       const top = Math.max(0, y - LEADER - tag.el.offsetHeight);
       const left = Math.min(Math.max(0, x - tag.el.offsetWidth / 2), w - tag.el.offsetWidth);
-      tag.el.style.transform = `translate(${left}px, ${top}px)`;
-      tag.line.setAttribute('x1', String(x));
-      tag.line.setAttribute('y1', String(y));
-      tag.line.setAttribute('x2', String(x));
-      tag.line.setAttribute('y2', String(top + tag.el.offsetHeight));
-      tag.dot.setAttribute('cx', String(x));
-      tag.dot.setAttribute('cy', String(y));
+      placeTag(tag, left, top, { x, y: top + tag.el.offsetHeight }, { x, y });
     }
   }
 
-  const controls = new OrbitControls(camera, canvas);
-  pageFriendlyControls(root, stage, controls, 'Use two fingers to move the jig', signal);
-
   function fit() {
-    const w = stage.clientWidth || 4;
-    const h = stage.clientHeight || 3;
-    const tanY = Math.tan(((FOV / 2) * Math.PI) / 180);
-    const roomX = Math.max(0.3, 1 - (2 * MARGIN) / w);
-    const roomY = Math.max(0.3, 1 - (2 * MARGIN) / h);
-    const distance = fitDistance(extent, VIEW, tanY * (w / h) * roomX, tanY * roomY);
+    const distance = view!.distanceToFit(extent, VIEW);
     controls.minDistance = distance * 0.2;
     controls.maxDistance = distance * 3;
     controls.target.copy(centre);
@@ -319,7 +257,6 @@ export function openJigViewer(root: HTMLElement): JigViewer | null {
   slideBox.checked = !reducedMotion.matches;
   let stroke = 0;
   let turning: { from: Side; to: Side; t: number } | null = null;
-  let frameRequest = 0;
   let last = 0;
 
   function advance(dt: number) {
@@ -337,40 +274,22 @@ export function openJigViewer(root: HTMLElement): JigViewer | null {
     if (t === 1) turning = null;
   }
 
-  function draw(now: number) {
-    frameRequest = 0;
+  function draw(render: () => void, now: number) {
     advance(last ? Math.min(0.1, (now - last) / 1000) : 0);
     const moving = slideBox.checked || !!turning;
     last = moving ? now : 0;
-    controls.update();
-    renderer.render(scene, camera);
+    render();
     placeLabels();
-    if (moving) requestDraw();
-  }
-
-  function requestDraw() {
-    if (!frameRequest) frameRequest = requestAnimationFrame(draw);
-  }
-
-  function resize() {
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    requestDraw();
+    return moving;
   }
 
   const describe = () => {
     status.textContent = `Sanding the ${side} end, on the ${side} face of the V.`;
   };
 
-  resize();
   fit();
   describe();
 
-  controls.addEventListener('change', requestDraw);
   turnButton.addEventListener(
     'click',
     () => {
@@ -391,29 +310,11 @@ export function openJigViewer(root: HTMLElement): JigViewer | null {
   labelsBox.addEventListener('change', requestDraw, { signal });
   reset.addEventListener('click', fit, { signal });
 
-  const sizes = new ResizeObserver(resize);
-  sizes.observe(stage);
-  const theme = new MutationObserver(() => {
-    colorize();
-    requestDraw();
-  });
-  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
   return {
     dispose() {
-      cancelAnimationFrame(frameRequest);
-      events.abort();
-      sizes.disconnect();
-      theme.disconnect();
-      controls.removeEventListener('change', requestDraw);
-      controls.dispose();
+      view.dispose();
       for (const g of geometries) g.dispose();
       for (const material of Object.values(m)) material.dispose();
-      environment.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      canvas.remove();
-      labelBox.replaceChildren();
       status.textContent = '';
     },
   };

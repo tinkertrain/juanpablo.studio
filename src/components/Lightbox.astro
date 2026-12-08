@@ -8,12 +8,9 @@ const { images, alt } = Astro.props;
 const multiple = images.length > 1;
 ---
 
-<div
+<dialog
   class="lightbox"
   id="lightbox"
-  hidden
-  role="dialog"
-  aria-modal="true"
   aria-label="Image viewer"
   data-images={JSON.stringify(images)}
   data-alt={alt}
@@ -36,7 +33,7 @@ const multiple = images.length > 1;
     </button>
     <button class="lightbox-btn" id="lightbox-zoom-in" aria-label="Zoom in">+</button>
   </div>
-</div>
+</dialog>
 
 <script>
   import { MIN_SCALE, maxScaleFor, clampScale, zoomAt, clampPan } from '../utils/zoom';
@@ -56,7 +53,7 @@ const multiple = images.length > 1;
   let teardown: AbortController | null = null;
 
   function init(signal: AbortSignal) {
-    const box = document.getElementById('lightbox');
+    const box = document.getElementById('lightbox') as HTMLDialogElement | null;
     if (!box) return;
 
     const img = document.getElementById('lightbox-img') as HTMLImageElement;
@@ -128,18 +125,24 @@ const multiple = images.length > 1;
     const open = (i: number, trigger: HTMLElement | null) => {
       opener = trigger;
       show(i);
-      box.hidden = false;
+      box.showModal();
       document.body.classList.add('lightbox-open');
       closeBtn.focus();
     };
 
-    const close = () => {
-      box.hidden = true;
-      document.body.classList.remove('lightbox-open');
-      resetZoom();
-      opener?.focus();
-      opener = null;
-    };
+    const close = () => box.close();
+
+    // Also fires when Escape closes the dialog natively.
+    box.addEventListener(
+      'close',
+      () => {
+        document.body.classList.remove('lightbox-open');
+        resetZoom();
+        opener?.focus();
+        opener = null;
+      },
+      { signal }
+    );
 
     img.addEventListener('load', measure, { signal });
 
@@ -279,7 +282,7 @@ const multiple = images.length > 1;
     document.addEventListener(
       'keydown',
       (event) => {
-        if (box.hidden) return;
+        if (!box.open) return;
 
         const panBy = (dx: number, dy: number) => {
           pan = { tx: pan.tx + dx, ty: pan.ty + dy };
@@ -287,9 +290,6 @@ const multiple = images.length > 1;
         };
 
         switch (event.key) {
-          case 'Escape':
-            close();
-            return;
           case 'ArrowLeft':
             zoomed() ? panBy(PAN_STEP, 0) : show(index - 1);
             break;
@@ -323,7 +323,7 @@ const multiple = images.length > 1;
       { signal }
     );
 
-    window.addEventListener('resize', () => !box.hidden && measure(), { signal });
+    window.addEventListener('resize', () => box.open && measure(), { signal });
   }
 
   document.addEventListener('astro:page-load', () => {
@@ -336,19 +336,25 @@ const multiple = images.length > 1;
 
 <style>
   .lightbox {
-    position: fixed;
-    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
     background: color-mix(in srgb, var(--indigo) 95%, transparent);
-    display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    z-index: 1000;
     /* The viewer owns every gesture inside it, including pinch. */
     touch-action: none;
   }
-  .lightbox[hidden] {
-    display: none;
+  .lightbox[open] {
+    display: flex;
+  }
+  .lightbox::backdrop {
+    background: transparent;
   }
   /* Leave a clear band under the image for the zoom controls. */
   .lightbox-img {
@@ -377,7 +383,8 @@ const multiple = images.length > 1;
     justify-content: center;
     font-family: var(--font-display);
     background: var(--quin-rose);
-    color: #fff;
+    /* White on this pink is 2.7:1; indigo is 5.9:1. */
+    color: var(--indigo);
     border: 0;
     box-shadow: none;
     border-radius: 15px;
@@ -391,7 +398,7 @@ const multiple = images.length > 1;
       opacity 0.15s ease;
   }
   .lightbox-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--quin-rose) 82%, black);
+    background: color-mix(in srgb, var(--quin-rose) 75%, white);
   }
   .lightbox-btn:disabled {
     opacity: 0.4;

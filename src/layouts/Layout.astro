@@ -4,6 +4,7 @@ import "../styles/base.css";
 import "../styles/layout.css";
 
 import { ClientRouter } from "astro:transitions";
+import { Font } from "astro:assets";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 
@@ -21,8 +22,6 @@ const pageDescription = description || "Painter, urban sketcher, plein air artis
 const ogImage = new URL(image || "/img/usk_bg.jpg", Astro.site).href;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 
-const FONTS_HREF =
-    "https://fonts.googleapis.com/css2?family=Averia+Libre:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=League+Spartan:wght@300;400;500;600;700&family=Permanent+Marker&display=swap";
 ---
 
 <!doctype html>
@@ -53,11 +52,12 @@ const FONTS_HREF =
         <meta name="generator" content={Astro.generator} />
         <title>{pageTitle}</title>
 
-        {/* Loaded here rather than through an @import inside the CSS, which
-            could not start fetching until the stylesheet had been parsed. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link rel="stylesheet" href={FONTS_HREF} />
+        {/* Preload only what every page draws first: body text and the logo. */}
+        <Font cssVariable="--font-averia" preload={[{ weight: 400, style: "normal" }]} />
+        <Font cssVariable="--font-league-spartan" />
+        <Font cssVariable="--font-permanent-marker" preload />
+
+        <slot name="head" />
 
         <ClientRouter />
         <script is:inline>
@@ -82,12 +82,16 @@ const FONTS_HREF =
                     } else {
                         root.removeAttribute("data-theme");
                     }
+                    document
+                        .getElementById("theme-toggle")
+                        ?.setAttribute("aria-pressed", String(theme === "dark"));
                 },
             };
             window.__theme.apply(window.__theme.preferred());
         </script>
     </head>
     <body class="site-wrapper">
+        <a class="skip-link visually-hidden" href="#site-main">Skip to content</a>
         <Header />
 
         <main id="site-main" class="site-main">
@@ -108,6 +112,15 @@ const FONTS_HREF =
                     theme.apply(theme.preferred());
                 });
 
+            document.addEventListener("keydown", (event) => {
+                const wrapper = document.querySelector(".site-wrapper");
+                if (event.key !== "Escape" || !wrapper?.classList.contains("site-head-open")) return;
+                wrapper.classList.remove("site-head-open");
+                const burger = document.querySelector<HTMLElement>(".nav-burger");
+                burger?.setAttribute("aria-expanded", "false");
+                burger?.focus();
+            });
+
             // A client-side navigation swaps <html>, taking the attribute with it.
             document.addEventListener("astro:after-swap", () =>
                 theme.apply(theme.preferred()),
@@ -122,6 +135,8 @@ const FONTS_HREF =
                     const open = wrapper?.classList.toggle("site-head-open");
                     burger.setAttribute("aria-expanded", String(!!open));
                 });
+                // Again here: the toggle did not exist yet when <head> ran.
+                theme.apply(theme.preferred());
 
                 document
                     .getElementById("theme-toggle")

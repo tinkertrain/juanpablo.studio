@@ -2,11 +2,16 @@
 /* ---------------------------------------------------------- */
 
 :root {
+  color-scheme: light;
+
   /* Palette */
   --indigo: #0a2540;
   --cobalt-deep: #1d4ed8;
+  --cobalt-light: #60a5fa;
   --yellow-deep: #fdba74;
   --quin-rose: #f472b6;
+  /* The same pink, deep enough for text on titanium white (4.7:1). */
+  --quin-rose-deep: #d61f69;
   --titanium-white: #f8fafc;
 
   /* Semantic colours, remapped for dark mode below */
@@ -14,19 +19,22 @@
   --color-bg: var(--titanium-white);
   --color-border: var(--yellow-deep);
   --color-hover: var(--cobalt-deep);
+  --color-accent: var(--quin-rose-deep);
+  --color-icon-hover: var(--color-accent);
 
   --color-chip-bg: var(--titanium-white);
   --color-chip-border: var(--cobalt-deep);
   --color-chip-text: var(--cobalt-deep);
   --color-chip-bg-active: var(--yellow-deep);
   --color-chip-border-active: var(--yellow-deep);
-  --color-chip-text-active: var(--cobalt-deep);
+  --color-chip-text-active: var(--indigo);
 
   /* Fonts */
-  --font-sans-serif:
-    'Futura', 'League Spartan', 'Trebuchet MS', Arial, sans-serif;
-  --font-serif: 'Averia Libre', Georgia, Times, serif;
-  --font-display: 'Permanent Marker', cursive;
+  /* The families are registered in astro.config.mjs. Futura is a system font
+     on Apple devices and wins there. */
+  --font-sans-serif: 'Futura', var(--font-league-spartan);
+  --font-serif: var(--font-averia);
+  --font-display: var(--font-permanent-marker);
   --font-bold: 700;
 
   /* Breakpoints */
@@ -39,9 +47,15 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
+
   --color-base: var(--titanium-white);
   --color-bg: var(--indigo);
   --color-border: #444;
+  /* Cobalt reads at 2.3:1 on indigo, below the 4.5:1 that links need. */
+  --color-hover: var(--cobalt-light);
+  --color-accent: var(--quin-rose);
+  --color-icon-hover: var(--yellow-deep);
 
   --color-chip-bg: var(--indigo);
   --color-chip-border: var(--cobalt-deep);

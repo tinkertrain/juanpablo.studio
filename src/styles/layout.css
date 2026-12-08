@@ -79,15 +79,11 @@
 }
 
 .site-head-left a:hover {
-  color: var(--quin-rose);
+  color: var(--color-accent);
 }
 
-/*
- * Current section. Uses the nav hover colour, which reads on both the light
- * and the dark background, unlike --color-hover.
- */
 .site-head .nav-current a {
-  color: var(--quin-rose);
+  color: var(--color-accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
@@ -158,7 +154,7 @@
 
 .site-head-right a.nav-instagram:hover,
 .theme-toggle:hover {
-  color: var(--yellow-deep);
+  color: var(--color-icon-hover);
 }
 
 .nav-instagram svg {
@@ -309,13 +305,18 @@
     transition: all 0.4s ease-out;
   }
 
+  /* Hidden, not just transparent: otherwise Tab lands on invisible links and
+     scrolls the clipped header, pushing the logo out of view. The delay
+     keeps them visible while the close animation plays. */
   .site-head-left,
   .site-head-right {
     position: relative;
     z-index: -1;
     height: auto;
-    transition: height 0.2s cubic-bezier(0.4, 0.01, 0.165, 0.99);
-    transition-delay: 1s;
+    visibility: hidden;
+    transition:
+      height 0.2s cubic-bezier(0.4, 0.01, 0.165, 0.99) 1s,
+      visibility 0s linear 0.4s;
   }
 
   .site-head-left a,
@@ -398,6 +399,7 @@
   .site-head-open .site-head-right {
     z-index: 9999;
     height: auto;
+    visibility: visible;
     transition: height 0.2s cubic-bezier(0.4, 0.01, 0.165, 0.99);
   }
 

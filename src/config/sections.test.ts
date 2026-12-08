@@ -42,9 +42,9 @@ describe('sections config', () => {
   });
 
   it('builds flat artifact URLs', () => {
-    expect(sectionUrl(artifacts)).toBe('/artifacts');
+    expect(sectionUrl(artifacts)).toBe('/artifacts/');
     expect(paintingUrl(artifacts, 'painted-lampshade')).toBe(
-      '/artifacts/painted-lampshade',
+      '/artifacts/painted-lampshade/',
     );
   });
 
@@ -65,16 +65,16 @@ describe('sections config', () => {
   });
 
   it('builds section and category URLs', () => {
-    expect(sectionUrl(studio)).toBe('/studio-paintings');
-    expect(categoryUrl(studio, 'oil')).toBe('/studio-paintings/oil');
+    expect(sectionUrl(studio)).toBe('/studio-paintings/');
+    expect(categoryUrl(studio, 'oil')).toBe('/studio-paintings/oil/');
   });
 
   it('builds painting URLs with and without a category', () => {
     expect(paintingUrl(studio, 'misty-morning', 'oil')).toBe(
-      '/studio-paintings/oil/misty-morning',
+      '/studio-paintings/oil/misty-morning/',
     );
     expect(paintingUrl(urban, 'via-garibaldi')).toBe(
-      '/urban-sketching/via-garibaldi',
+      '/urban-sketching/via-garibaldi/',
     );
   });
 

@@ -1,0 +1,30 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SECTIONS, sectionUrl } from '../config/sections';
+import { TOOLS_URL } from '../config/tools';
+---
+
+<Layout title="Page not found">
+  <section class="not-found">
+    <h1>Page not found</h1>
+    <p>That page is not here, or it moved. Try one of these instead:</p>
+    <ul>
+      {SECTIONS.map((section) => (
+        <li><a href={sectionUrl(section)}>{section.title}</a></li>
+      ))}
+      <li><a href={TOOLS_URL}>Tools</a></li>
+    </ul>
+  </section>
+</Layout>
+
+<style>
+  .not-found {
+    max-width: 60rem;
+    margin: 4rem auto;
+    padding: 0 var(--margin);
+    font-size: 1.9rem;
+  }
+  .not-found h1 {
+    font-size: 3.6rem;
+  }
+</style>
