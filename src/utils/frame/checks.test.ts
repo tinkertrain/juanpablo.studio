@@ -6,7 +6,7 @@ describe('validateInputs', () => {
   it('reports range and fit errors', () => {
     expect(validateInputs(DEFAULTS)).toEqual([]);
     expect(validateInputs({ ...DEFAULTS, artW: 10 })[0]).toMatchObject({ level: 'error', field: 'artW' });
-    expect(validateInputs({ ...DEFAULTS, faceW: 15 }).some((m) => m.text.includes('stick'))).toBe(true);
+    expect(validateInputs({ ...DEFAULTS, faceW: 14 }).some((m) => m.text.includes('stick'))).toBe(true);
     expect(validateInputs({ ...DEFAULTS, profile: 'moulding', faceW: 15 })).toEqual([]);
   });
 

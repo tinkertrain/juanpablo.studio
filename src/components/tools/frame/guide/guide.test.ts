@@ -43,7 +43,7 @@ describe('frame guide', () => {
     const steps = renderSteps(plan);
     expect(steps).toContain('Piece A');
     expect(steps).toContain('slot 2');
-    expect(steps).toContain('36.8 cm');
+    expect(steps).toContain('37.2 cm');
     expect(steps).toContain('/tools/mitre-sanding-jig');
   });
 
@@ -72,9 +72,9 @@ describe('frame guide', () => {
 
   it('explains the moulding opening from the rebate and the play', () => {
     const layouts = renderLayouts(planFor({ profile: 'moulding' }));
-    expect(layouts).toContain('With 5 mm of frame overlapping each edge (the 6 mm rebate less 1 mm of play)');
-    expect(layouts).toContain('<strong>29.0 cm</strong>');
-    expect(layouts).toContain('<strong>37.0 cm</strong>');
+    expect(layouts).toContain('With 3 mm of frame overlapping each edge (the 4 mm rebate less 1 mm of play)');
+    expect(layouts).toContain('<strong>29.4 cm</strong>');
+    expect(layouts).toContain('<strong>37.4 cm</strong>');
   });
 
   it('keeps the safety margin out of a leftover piece', () => {
@@ -94,7 +94,7 @@ describe('frame guide', () => {
   });
 
   it('places the sticks for flat slats and skips them for moulding', () => {
-    expect(renderRebate(plan)).toContain('7 mm');
+    expect(renderRebate(plan)).toContain('5 mm in from the inner edge');
     expect(renderRebate(planFor({ profile: 'moulding' }))).not.toContain('Glue the sticks');
   });
 

@@ -83,9 +83,9 @@ describe('frame drawings', () => {
   });
 
   it('labels the stock layout in the display unit', () => {
-    expect(stockLayoutSVG(plan.stocks[0], 0, plan)).toContain('36.8 cm');
+    expect(stockLayoutSVG(plan.stocks[0], 0, plan)).toContain('37.2 cm');
     const inch = planFor({ unit: 'in' });
-    expect(stockLayoutSVG(inch.stocks[0], 0, inch)).toContain('14 1/2"');
+    expect(stockLayoutSVG(inch.stocks[0], 0, inch)).toContain('14 5/8"');
   });
 
   it('draws moulding pieces with waste between them', () => {
@@ -128,16 +128,16 @@ describe('frame drawings', () => {
   });
 
   it('draws the moulding rebate wall at the rebate width and the stick at lip plus play', () => {
-    expect(crossSectionSVG(planFor({ profile: 'moulding' }))).toMatch(/>6 mm<\/text>/);
-    expect(crossSectionSVG(planFor({ profile: 'moulding' }))).not.toMatch(/>7 mm<\/text>/);
-    expect(crossSectionSVG(plan)).toMatch(/>7 mm<\/text>/);
+    expect(crossSectionSVG(planFor({ profile: 'moulding' }))).toMatch(/>4 mm<\/text>/);
+    expect(crossSectionSVG(planFor({ profile: 'moulding' }))).not.toMatch(/>5 mm<\/text>/);
+    expect(crossSectionSVG(plan)).toMatch(/>5 mm<\/text>/);
   });
 
   it('labels the moulding rows and measures its leftover on the back edge', () => {
     const svg = stockLayoutSVG(planFor({ profile: 'moulding' }).stocks[0], 0, planFor({ profile: 'moulding' }));
     expect(svg).toContain('>back (outer)<');
     expect(svg).toContain('>inner<');
-    const leftoverY = Number(/y="([\d.]+)"[^>]*>leftover, about 25.7 cm</.exec(svg)![1]);
+    const leftoverY = Number(/y="([\d.]+)"[^>]*>leftover, about 24.9 cm</.exec(svg)![1]);
     const letterY = Number(/class="tb" x="[\d.]+" y="([\d.]+)"[^>]*>A</.exec(svg)![1]);
     expect(leftoverY).toBeLessThan(letterY);
   });

@@ -8,7 +8,7 @@ describe('computePlan', () => {
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.plan.stocks).toHaveLength(2);
-      expect(r.plan.diagonal).toBeCloseTo(520.43, 1);
+      expect(r.plan.diagonal).toBeCloseTo(526.09, 1);
       expect(r.plan.mat).toBeNull();
       expect(r.plan.sticks?.bins).toHaveLength(2);
       expect(r.plan.messages.some((m) => m.text.startsWith('Add about 5 mm'))).toBe(true);
@@ -56,9 +56,9 @@ describe('computePlan', () => {
     const mo = computePlan({ ...DEFAULTS, profile: 'moulding' });
     expect(mo.ok).toBe(true);
     if (mo.ok) {
-      expect(mo.plan.pieces.w).toMatchObject({ inner: 290, outer: 370 });
+      expect(mo.plan.pieces.w).toMatchObject({ inner: 294, outer: 374 });
       expect(mo.plan.pieces.w.inner + 2 * DEFAULTS.lip).toBe(mo.plan.pocket.w);
-      expect(mo.plan.cover).toBe(5);
+      expect(mo.plan.cover).toBe(3);
     }
   });
 
@@ -76,9 +76,9 @@ describe('computePlan', () => {
 
   it('subtracts the moulding play from the largest side and the visible borders', () => {
     const big = computePlan({ ...DEFAULTS, profile: 'moulding', artW: 1000 });
-    expect(!big.ok && big.errors[0].text).toContain('about 92.5 cm');
+    expect(!big.ok && big.errors[0].text).toContain('about 92.1 cm');
     const mat = computePlan({ ...DEFAULTS, profile: 'moulding', mode: 'mat', artW: 300, artH: 400 });
-    expect(mat.ok && mat.plan.mat?.visible).toEqual({ top: 60, side: 60, bottom: 70 });
+    expect(mat.ok && mat.plan.mat?.visible).toEqual({ top: 62, side: 62, bottom: 72 });
   });
 
   it('errors when the frame hides the whole opening', () => {

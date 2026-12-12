@@ -178,7 +178,7 @@ export const DEFAULTS: FrameInputs = {
   stockL: 1000,
   faceW: 40,
   woodT: 20,
-  lip: 6,
+  lip: 4,
   rebateD: 10,
   stickW: 10,
   stickT: 10,
