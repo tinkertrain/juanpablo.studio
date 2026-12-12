@@ -59,6 +59,7 @@ export const DEFAULT_PALETTE: Palette = {
   paper: new Color('#f8fafc'),
 };
 
+const WHITE = new Color('#ffffff');
 const BUTTON_T = 1.5;
 const ART_T = 0.3;
 
@@ -99,6 +100,7 @@ export function createMaterials() {
   const painting = paintingTexture();
   const solids = {
     wood: new MeshStandardMaterial({ roughness: 0.7 }),
+    stick: new MeshStandardMaterial({ roughness: 0.7 }),
     board: new MeshStandardMaterial({ roughness: 0.95 }),
     mount: new MeshStandardMaterial({ roughness: 0.95 }),
     foam: new MeshStandardMaterial({ roughness: 0.9 }),
@@ -160,8 +162,9 @@ export function createMaterials() {
   };
 
   const colorize = (p: Palette) => {
-    m.wood.color.copy(p.wood);
-    m.glass.color.copy(p.panel).lerp(new Color('#ffffff'), 0.5);
+    m.wood.color.copy(p.wood).multiplyScalar(0.85);
+    m.stick.color.copy(p.wood).lerp(WHITE, 0.3);
+    m.glass.color.copy(p.panel).lerp(WHITE, 0.5);
     m.board.color.copy(p.paper);
     m.mount.color.copy(p.paper).lerp(p.tape, 0.3);
     m.foam.color.copy(p.tape);
@@ -328,7 +331,7 @@ export function buildFrameModel(plan: FramePlan, m: Materials): FrameModel {
     const sw = i.stickW;
     const z = -i.woodT;
     const stick = (w: number, h: number, x: number, y: number) => {
-      const mesh = box(w, h, i.stickT, z, m.wood, x, y, m.woodLine);
+      const mesh = box(w, h, i.stickT, z, m.stick, x, y, m.woodLine);
       mesh.name = 'stick';
       frame.add(mesh);
     };
